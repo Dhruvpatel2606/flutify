@@ -29,22 +29,6 @@ const features = [
     bg: 'rgba(30,77,61,0.07)',
   },
   {
-    icon: Music2,
-    label: '1,000+ Songs',
-    title: 'From bhajan to bandish',
-    desc: 'Beginner folk tunes to Vilambit Khayals — all transcribed in Indian notation for Bansuri.',
-    accent: '#2E7D32',
-    bg: 'rgba(46,125,50,0.07)',
-  },
-  {
-    icon: Moon,
-    label: 'Raag Explorer',
-    title: '200+ raags, explained',
-    desc: 'Aroha, avaroha, pakad, vadi, samvadi — dive deep into theory, history, and guided exercises.',
-    accent: '#C8A951',
-    bg: 'rgba(200,169,81,0.07)',
-  },
-  {
     icon: BarChart3,
     label: 'Progress Tracking',
     title: 'Celebrate every milestone',
@@ -100,7 +84,7 @@ export default function FeatureCards() {
         </div>
 
         {/* Grid */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-2 gap-4 max-w-4xl mx-auto">
           {features.map((f, i) => {
             const Icon = f.icon
             return (
@@ -108,6 +92,7 @@ export default function FeatureCards() {
                 key={f.label}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
+                whileHover={{ y: -6, scale: 1.02 }}
                 viewport={{ once: true, margin: '-48px' }}
                 transition={{ delay: i * 0.07, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
                 className="group relative p-7 rounded-[1.5rem] bg-[#FAF8F2] border border-[#1E4D3D]/10 cursor-default card-lift overflow-hidden"

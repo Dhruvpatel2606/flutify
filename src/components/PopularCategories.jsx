@@ -3,18 +3,14 @@ import { motion, useInView } from 'framer-motion'
 import { Music2, Moon, HeartHandshake, Music4, Dumbbell, Heart, ArrowRight } from 'lucide-react'
 
 const CATS = [
-  { id: 'songs',     icon: Music2,        label: 'Songs',     count: '1,240', suffix: 'tracks',   color: '#2E7D32', bg: 'rgba(46,125,50,0.08)',   example: ['Kesariya', 'Teri Mitti', 'Vande Mataram'] },
-  { id: 'raags',     icon: Moon,          label: 'Raags',     count: '200',   suffix: 'raags',    color: '#1E4D3D', bg: 'rgba(30,77,61,0.08)',    example: ['Raag Yaman', 'Raag Bhairavi', 'Raag Bhoopali'] },
-  { id: 'bhajans',   icon: HeartHandshake,label: 'Bhajans',   count: '380',   suffix: 'bhajans',  color: '#C8A951', bg: 'rgba(200,169,81,0.08)',  example: ['Shree Ram', 'Om Namah', 'Achyutam'] },
   { id: 'alankars',  icon: Music4,        label: 'Alankars',  count: '95',    suffix: 'exercises', color: '#2E7D32', bg: 'rgba(46,125,50,0.08)',  example: ['Sa Re Ga Ma', 'Paltas', 'Gamaks'] },
-  { id: 'exercises', icon: Dumbbell,      label: 'Exercises', count: '150',   suffix: 'drills',   color: '#1E4D3D', bg: 'rgba(30,77,61,0.08)',    example: ['Breath Control', 'Long Notes', 'Octave Training'] },
   { id: 'favorites', icon: Heart,         label: 'Favorites', count: '56',    suffix: 'saved',    color: '#C8A951', bg: 'rgba(200,169,81,0.08)',  example: ['Your saved items', 'Quick access', 'Custom lists'] },
 ]
 
 export default function PopularCategories() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-60px' })
-  const [active, setActive] = useState('songs')
+  const [active, setActive] = useState('alankars')
   const cat = CATS.find(c => c.id === active)
 
   return (
@@ -56,25 +52,28 @@ export default function PopularCategories() {
           transition={{ delay: 0.2, duration: 0.55 }}
           className="flex gap-2 overflow-x-auto pb-1 mb-8 flex-wrap"
         >
-          {CATS.map((c) => {
+          {CATS.map((c, i) => {
             const Icon = c.icon
             const isActive = active === c.id
             return (
-              <button
+              <motion.button
                 key={c.id}
+                initial={{ opacity: 0, x: 20 }}
+                animate={inView ? { opacity: 1, x: 0 } : {}}
+                transition={{ delay: 0.3 + i * 0.08, duration: 0.4 }}
                 id={`cat-tab-${c.id}`}
                 onClick={() => setActive(c.id)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-full font-inter text-sm font-medium transition-all duration-220 flex-shrink-0 border
                   ${isActive
-                    ? 'bg-[#1E4D3D] text-white border-[#1E4D3D]'
-                    : 'bg-transparent text-[#1E4D3D]/60 border-[#1E4D3D]/12 hover:border-[#1E4D3D]/25 hover:text-[#1E4D3D]'}`}
+                    ? 'bg-[#1E4D3D] text-white border-[#1E4D3D] shadow-md scale-105'
+                    : 'bg-transparent text-[#1E4D3D]/60 border-[#1E4D3D]/12 hover:border-[#1E4D3D]/25 hover:text-[#1E4D3D] hover:bg-white/50'}`}
               >
                 <Icon className="w-3.5 h-3.5" strokeWidth={isActive ? 2 : 1.7} />
                 {c.label}
                 <span className={`text-[11px] font-medium ${isActive ? 'text-white/60' : 'text-[#1E4D3D]/35'}`}>
                   {c.count}+
                 </span>
-              </button>
+              </motion.button>
             )
           })}
         </motion.div>
@@ -82,10 +81,10 @@ export default function PopularCategories() {
         {/* Active category preview */}
         <motion.div
           key={active}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="flex items-center justify-between p-6 rounded-2xl border border-[#1E4D3D]/10 bg-[#F5F2EA]/60"
+          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ type: "spring", stiffness: 300, damping: 25 }}
+          className="flex items-center justify-between p-6 rounded-2xl border border-[#1E4D3D]/10 bg-[#F5F2EA]/60 shadow-[0_8px_32px_rgba(30,77,61,0.04)]"
           id={`cat-preview-${active}`}
         >
           <div className="flex items-center gap-5">

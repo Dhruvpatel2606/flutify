@@ -13,9 +13,6 @@ const DIFF_CONFIG = {
 }
 
 const items = [
-  { id: 'raag-yaman',    img: raagYaman, title: 'Raag Yaman',       sub: 'Classical Raag',   diff: 'Advanced',    progress: 72, time: 'Yesterday' },
-  { id: 'bhairavi',      img: bhairavi,  title: 'Bhairavi Alaap',   sub: 'Morning Raag',     diff: 'Intermediate',progress: 48, time: '2 days ago' },
-  { id: 'pahadi',        img: pahadi,    title: 'Pahadi Dhun',      sub: 'Folk Song',         diff: 'Beginner',    progress: 91, time: 'Today' },
   { id: 'sa-re-ga-ma',   img: alankar,   title: 'Sa Re Ga Ma',      sub: 'Alankar Exercise', diff: 'Beginner',    progress: 35, time: 'Today' },
 ]
 
@@ -25,6 +22,7 @@ function PracticeCard({ item, i }) {
     <motion.div
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
+      whileHover={{ scale: 1.02, y: -4 }}
       viewport={{ once: true, margin: '-32px' }}
       transition={{ delay: i * 0.08, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
       id={`practice-${item.id}`}
@@ -132,7 +130,7 @@ export default function ContinuePractice() {
             </motion.h2>
           </div>
           <motion.a
-            href="#songs"
+            href="#practice"
             id="practice-view-all"
             initial={{ opacity: 0 }}
             animate={inView ? { opacity: 1 } : {}}

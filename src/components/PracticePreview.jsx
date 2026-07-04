@@ -1,5 +1,5 @@
 /* PracticePreview.jsx — A code-built UI preview of the practice interface */
-import { useRef, useState } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { Play, Pause, SkipBack, SkipForward, ArrowRight, CheckCircle, XCircle } from 'lucide-react'
 
@@ -8,19 +8,17 @@ const NOTE_RESULTS = ['good', 'good', 'sharp', null, null, null, null, null]
 
 const WAVE_HEIGHTS = [4, 8, 14, 10, 20, 14, 24, 18, 28, 22, 32, 24, 20, 28, 18, 24, 12, 18, 8, 14, 6, 10, 16, 10]
 
-function NoteDisplay() {
-  const [active, setActive] = useState(2)
+function NoteDisplay({ activeIndex }) {
   return (
     <div className="flex items-end gap-1.5 sm:gap-2.5 overflow-x-auto pb-1">
       {NOTES.map((note, i) => {
-        const isActive = i === active
+        const isActive = i === activeIndex
         const result = NOTE_RESULTS[i]
         return (
-          <button
+          <div
             key={note}
-            onClick={() => setActive(i)}
-            className={`flex-shrink-0 flex flex-col items-center gap-1.5 px-2 py-2.5 rounded-xl transition-all duration-200 cursor-pointer
-              ${isActive ? 'bg-[#1E4D3D] scale-110' : 'bg-transparent hover:bg-white/8'}`}
+            className={`flex-shrink-0 flex flex-col items-center gap-1.5 px-2 py-2.5 rounded-xl transition-all duration-300 cursor-default
+              ${isActive ? 'bg-[#1E4D3D] scale-110 shadow-[0_4px_16px_rgba(30,77,61,0.4)]' : 'bg-transparent'}`}
           >
             <span className={`font-display text-lg font-semibold transition-colors
               ${isActive ? 'text-white' : result ? (result === 'good' ? 'text-emerald-300' : 'text-red-400') : 'text-white/40'}`}
@@ -31,7 +29,7 @@ function NoteDisplay() {
             <div className={`w-1.5 h-1.5 rounded-full transition-colors
               ${isActive ? 'bg-[#C8A951]' : result === 'good' ? 'bg-emerald-400' : result === 'sharp' ? 'bg-red-400' : 'bg-white/15'}`}
             />
-          </button>
+          </div>
         )
       })}
     </div>
@@ -91,6 +89,16 @@ export default function PracticePreview() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-80px' })
   const [playing, setPlaying] = useState(true)
+  const [activeNote, setActiveNote] = useState(0)
+
+  // Auto-play notes animation
+  useEffect(() => {
+    if (!playing) return
+    const interval = setInterval(() => {
+      setActiveNote(prev => (prev + 1) % NOTES.length)
+    }, 1500)
+    return () => clearInterval(interval)
+  }, [playing])
 
   return (
     <section className="section-pad bg-[#1E4D3D] relative overflow-hidden" id="preview">
@@ -196,14 +204,21 @@ export default function PracticePreview() {
                 <p className="text-[#C8A951]/70 font-inter text-[10px] font-semibold uppercase tracking-[0.1em]">Now Playing</p>
 
                 {/* Note display */}
-                <NoteDisplay />
+                <NoteDisplay activeIndex={activeNote} />
 
                 {/* Waveform */}
                 <div className="flex flex-col gap-2">
-                  <Waveform />
+                  <div className={`transition-opacity duration-300 ${playing ? 'opacity-100' : 'opacity-40'}`}>
+                    <Waveform />
+                  </div>
                   {/* Timeline */}
                   <div className="w-full h-[2px] bg-white/8 rounded-full overflow-hidden">
-                    <div className="h-full w-[58%] rounded-full" style={{ background: 'linear-gradient(90deg, #2E7D32, #C8A951)' }} />
+                    <div className="h-full rounded-full transition-all duration-[1500ms] ease-linear" 
+                         style={{ 
+                           width: `${((activeNote + 1) / NOTES.length) * 100}%`,
+                           background: 'linear-gradient(90deg, #2E7D32, #C8A951)' 
+                         }} 
+                    />
                   </div>
                 </div>
 

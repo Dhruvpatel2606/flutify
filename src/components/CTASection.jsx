@@ -50,14 +50,14 @@ export default function CTASection() {
 
           {/* CTAs */}
           <div className="relative flex flex-wrap items-center justify-center gap-3">
-            <a href="#practice" id="cta-start" className="btn-gold !px-8 !py-4 !text-base">
+            <a href="#practice" id="cta-start" className="btn-gold !px-8 !py-4 !text-base group">
               Start practicing free
-              <ArrowRight className="w-4 h-4" />
-            </a>
-            <a href="#songs" id="cta-songs"
-              className="flex items-center gap-2 px-8 py-4 rounded-full border border-white/15 text-white/70 font-inter text-base hover:text-white hover:border-white/30 transition-all duration-200"
-            >
-              Browse songs
+              <motion.div
+                animate={{ x: [0, 4, 0] }}
+                transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              >
+                <ArrowRight className="w-4 h-4" />
+              </motion.div>
             </a>
           </div>
 

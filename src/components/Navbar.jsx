@@ -5,8 +5,6 @@ import { Search, Music2, ChevronRight, Menu, X, Bell, Flame } from 'lucide-react
 const navLinks = [
   { label: 'Home',      href: '#home',      id: 'home' },
   { label: 'Practice',  href: '#practice',  id: 'practice' },
-  { label: 'Songs',     href: '#songs',     id: 'songs' },
-  { label: 'Raags',     href: '#raags',     id: 'raags' },
   { label: 'AI Guru',   href: '#ai-guru',   id: 'ai-guru' },
   { label: 'Community', href: '#community', id: 'community' },
 ]
@@ -35,7 +33,7 @@ export default function Navbar() {
         }`}
       >
         <div className="max-w-[1280px] mx-auto px-6 lg:px-10">
-          <div className="flex items-center h-[64px] gap-8">
+          <div className={`flex items-center transition-all duration-300 ${scrolled ? 'h-[56px]' : 'h-[64px]'} gap-8`}>
 
             {/* ── Logo ── */}
             <a href="#home" id="nav-logo" className="flex items-center gap-2.5 flex-shrink-0 group">

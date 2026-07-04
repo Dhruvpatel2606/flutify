@@ -3,8 +3,6 @@ import { Music2, ArrowUpRight, Mail } from 'lucide-react'
 const LINKS = {
   Learn: [
     { label: 'Practice', href: '#practice' },
-    { label: 'Songs',    href: '#songs' },
-    { label: 'Raags',    href: '#raags' },
     { label: 'Alankars', href: '#categories' },
     { label: 'AI Guru',  href: '#ai-guru' },
   ],

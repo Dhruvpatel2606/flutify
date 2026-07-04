@@ -1,5 +1,6 @@
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { ArrowRight, Play, Flame, Target, TrendingUp } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useRef } from 'react'
 import heroImage from '../assets/hero-flute.png'
 
@@ -10,9 +11,9 @@ function RingProgress({ pct = 65, size = 64, stroke = 5 }) {
   const offset = circ - (pct / 100) * circ
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(30,77,61,0.08)" strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(30,77,61,0.08)" strokeWidth={stroke} />
       <circle
-        cx={size/2} cy={size/2} r={r}
+        cx={size / 2} cy={size / 2} r={r}
         fill="none"
         stroke="#C8A951"
         strokeWidth={stroke}
@@ -47,8 +48,8 @@ function Waveform() {
 
 const words = [
   { text: 'Practice.', italic: false },
-  { text: 'Play.',     italic: true },
-  { text: 'Perfect.',  italic: false },
+  { text: 'Play.', italic: true },
+  { text: 'Perfect.', italic: false },
 ]
 
 export default function HeroSection() {
@@ -57,18 +58,18 @@ export default function HeroSection() {
   const imageY = useTransform(scrollYProgress, [0, 1], ['0%', '12%'])
 
   return (
-    <section id="home" ref={ref} className="relative min-h-[100dvh] flex items-center overflow-hidden bg-[#FAF8F2] pt-16">
+    <section id="home" ref={ref} className="relative pt-[100px] pb-10 lg:pt-[120px] lg:pb-16 overflow-hidden bg-[#FAF8F2]">
 
       {/* Dot grid bg */}
       <div className="absolute inset-0 dot-grid opacity-100 pointer-events-none" />
 
       {/* Warm glow top-right */}
-      <div className="absolute -top-32 -right-32 w-[640px] h-[640px] rounded-full bg-[#C8A951]/6 blur-[120px] pointer-events-none" />
+      <div className="absolute -top-32 -right-32 w-[640px] h-[640px] rounded-full bg-[#C8A951]/6 blur-[120px] pointer-events-none animate-pulse-glow" />
       {/* Cool glow bottom-left */}
-      <div className="absolute -bottom-32 -left-32 w-[480px] h-[480px] rounded-full bg-[#2E7D32]/5 blur-[100px] pointer-events-none" />
+      <div className="absolute -bottom-32 -left-32 w-[480px] h-[480px] rounded-full bg-[#2E7D32]/5 blur-[100px] pointer-events-none animate-pulse-glow" style={{ animationDelay: '4s' }} />
 
-      <div className="max-w-[1280px] mx-auto px-6 lg:px-10 w-full">
-        <div className="grid lg:grid-cols-[1fr_1.1fr] gap-10 lg:gap-16 items-center py-20 lg:py-28">
+      <div className="max-w-[1280px] mx-auto px-6 lg:px-10 w-full relative z-10">
+        <div className="grid lg:grid-cols-[1fr_1.1fr] gap-10 lg:gap-16 items-center">
 
           {/* ── LEFT ────────────────────── */}
           <div className="flex flex-col gap-7 max-w-[540px]">
@@ -130,14 +131,10 @@ export default function HeroSection() {
               transition={{ delay: 0.64, duration: 0.55 }}
               className="flex flex-wrap items-center gap-3"
             >
-              <a href="#practice" id="hero-cta-primary" className="btn-primary">
+              <Link to="/practice" id="hero-cta-primary" className="btn-primary">
                 Start practicing free
                 <ArrowRight className="w-3.5 h-3.5" />
-              </a>
-              <a href="#songs" id="hero-cta-secondary" className="btn-ghost">
-                <Play className="w-3.5 h-3.5" fill="currentColor" />
-                Explore songs
-              </a>
+              </Link>
             </motion.div>
 
             {/* Trust */}
@@ -150,7 +147,7 @@ export default function HeroSection() {
               {/* Avatars */}
               <div className="flex items-center gap-2">
                 <div className="flex -space-x-2">
-                  {['🎵','🎶','🎼','🎵'].map((e, i) => (
+                  {['🎵', '🎶', '🎼', '🎵'].map((e, i) => (
                     <div key={i} className="w-[28px] h-[28px] rounded-full bg-[#F3F0E8] border-2 border-[#FAF8F2] flex items-center justify-center text-[10px]">{e}</div>
                   ))}
                 </div>
@@ -192,14 +189,18 @@ export default function HeroSection() {
               {/* ── Floating Card: Today's Goal ── */}
               <motion.div
                 initial={{ opacity: 0, x: 20, y: -10 }}
-                animate={{ opacity: 1, x: 0, y: 0 }}
-                transition={{ delay: 0.9, duration: 0.65, ease: [0.16,1,0.3,1] }}
-                className="animate-float absolute -top-5 -right-5 md:-right-10 glass rounded-2xl p-4 shadow-[0_12px_36px_rgba(30,77,61,0.12)] min-w-[172px]"
+                animate={{ opacity: 1, x: 0, y: [0, -8, 0] }}
+                transition={{ 
+                  opacity: { delay: 0.9, duration: 0.65 },
+                  x: { delay: 0.9, duration: 0.65 },
+                  y: { delay: 0.9, duration: 4, repeat: Infinity, ease: "easeInOut" }
+                }}
+                className="animate-float absolute top-6 -right-4 sm:-right-8 glass rounded-2xl p-4 shadow-[0_12px_36px_rgba(30,77,61,0.12)] min-w-[172px]"
               >
                 <div className="flex items-center justify-between mb-3">
                   <div>
                     <p className="text-[10px] text-[#1E4D3D]/45 font-inter uppercase tracking-[0.08em] mb-0.5">Today's Goal</p>
-                    <p className="text-[#1E4D3D] font-inter text-xs font-medium">Raag Yaman</p>
+                    <p className="text-[#1E4D3D] font-inter text-xs font-medium">Sa Re Ga Ma</p>
                   </div>
                   <Target className="w-4 h-4 text-[#C8A951] flex-shrink-0" />
                 </div>
@@ -212,12 +213,36 @@ export default function HeroSection() {
                 </div>
               </motion.div>
 
+              {/* ── Floating Card: Streak ── */}
+              <motion.div
+                initial={{ opacity: 0, x: -14, y: 0 }}
+                animate={{ opacity: 1, x: 0, y: [0, -6, 0] }}
+                transition={{ 
+                  opacity: { delay: 1.18, duration: 0.6 },
+                  x: { delay: 1.18, duration: 0.6 },
+                  y: { delay: 1.18, duration: 4.5, repeat: Infinity, ease: "easeInOut" }
+                }}
+                className="absolute -bottom-6 left-6 sm:left-10 glass rounded-xl px-4 py-3 shadow-[0_8px_24px_rgba(30,77,61,0.1)] flex items-center gap-3"
+              >
+                <div className="w-8 h-8 rounded-xl bg-[#C8A951]/15 flex items-center justify-center flex-shrink-0">
+                  <Flame className="w-4 h-4 text-[#C8A951]" />
+                </div>
+                <div>
+                  <p className="font-display text-[#1E4D3D] text-xl font-semibold leading-none" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>12 <span className="text-sm font-medium" style={{ fontFamily: 'Inter, sans-serif' }}>days</span></p>
+                  <p className="text-[10px] text-[#1E4D3D]/40 font-inter mt-0.5">Best: 21 days</p>
+                </div>
+              </motion.div>
+
               {/* ── Floating Card: Accuracy ── */}
               <motion.div
                 initial={{ opacity: 0, x: -20, y: 10 }}
-                animate={{ opacity: 1, x: 0, y: 0 }}
-                transition={{ delay: 1.05, duration: 0.65, ease: [0.16,1,0.3,1] }}
-                className="animate-float absolute -bottom-5 -left-5 md:-left-10 glass rounded-2xl p-4 shadow-[0_12px_36px_rgba(30,77,61,0.12)]"
+                animate={{ opacity: 1, x: 0, y: [0, -10, 0] }}
+                transition={{ 
+                  opacity: { delay: 1.05, duration: 0.65 },
+                  x: { delay: 1.05, duration: 0.65 },
+                  y: { delay: 1.05, duration: 5, repeat: Infinity, ease: "easeInOut" }
+                }}
+                className="animate-float absolute bottom-12 -right-4 sm:-right-8 glass rounded-2xl p-4 shadow-[0_12px_36px_rgba(30,77,61,0.12)]"
                 style={{ animationDelay: '1.5s' }}
               >
                 <div className="flex items-center gap-2 mb-2.5">
@@ -232,22 +257,6 @@ export default function HeroSection() {
                 <p className="text-[10px] text-[#2E7D32] font-inter font-medium mt-1">↑ +3% this week</p>
                 <div className="mt-2">
                   <Waveform />
-                </div>
-              </motion.div>
-
-              {/* ── Floating Card: Streak ── */}
-              <motion.div
-                initial={{ opacity: 0, x: -14 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 1.18, duration: 0.6, ease: [0.16,1,0.3,1] }}
-                className="absolute top-1/2 -translate-y-1/2 -left-4 md:-left-8 glass rounded-xl px-4 py-3 shadow-[0_8px_24px_rgba(30,77,61,0.1)] flex items-center gap-3"
-              >
-                <div className="w-8 h-8 rounded-xl bg-[#C8A951]/15 flex items-center justify-center flex-shrink-0">
-                  <Flame className="w-4 h-4 text-[#C8A951]" />
-                </div>
-                <div>
-                  <p className="font-display text-[#1E4D3D] text-xl font-semibold leading-none" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>12 <span className="text-sm font-medium" style={{ fontFamily: 'Inter, sans-serif' }}>days</span></p>
-                  <p className="text-[10px] text-[#1E4D3D]/40 font-inter mt-0.5">Best: 21 days</p>
                 </div>
               </motion.div>
             </div>

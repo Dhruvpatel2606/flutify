@@ -12,7 +12,7 @@ const TESTIMONIALS = [
     rating: 5,
   },
   {
-    quote: 'Playing Raag Bhairavi at 5 AM with real-time feedback transformed my mornings completely.',
+    quote: 'Practicing my morning Alankars at 5 AM with real-time feedback transformed my mornings completely.',
     name: 'Rohan Mehta',
     role: 'Amateur Flautist',
     location: 'Mumbai',
@@ -20,7 +20,7 @@ const TESTIMONIALS = [
     rating: 5,
   },
   {
-    quote: "I've tried every music app. Nothing comes close. The raag theory is presented beautifully.",
+    quote: "I've tried every music app. Nothing comes close. The music theory is presented beautifully.",
     name: 'Priya Sharma',
     role: 'Music Teacher',
     location: 'Delhi',
@@ -28,7 +28,7 @@ const TESTIMONIALS = [
     rating: 5,
   },
   {
-    quote: 'Went from zero to playing Raag Yaman in 3 months. The personalized practice plan actually works.',
+    quote: 'Went from zero to perfecting my pitch in 3 months. The personalized practice plan actually works.',
     name: 'Karan Verma',
     role: 'Software Engineer',
     location: 'Pune',
@@ -44,7 +44,7 @@ const TESTIMONIALS = [
     rating: 5,
   },
   {
-    quote: 'My daughter learned Kesariya in one week. She practices every single day now. We are amazed.',
+    quote: 'My daughter learned the basics in one week. She practices every single day now. We are amazed.',
     name: 'Suresh Pillai',
     role: 'Parent',
     location: 'Chennai',
@@ -132,8 +132,8 @@ export default function Testimonials() {
       </div>
 
       {/* Marquee */}
-      <div className="relative fade-mask-x">
-        <div className="marquee-track">
+      <div className="relative fade-mask-x group">
+        <div className="marquee-track group-hover:[animation-play-state:paused]">
           {ALL.map((t, i) => (
             <TestimonialCard key={i} t={t} />
           ))}
