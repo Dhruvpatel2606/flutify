@@ -1,6 +1,12 @@
 import { useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { Music2, Moon, HeartHandshake, Music4, Dumbbell, Heart, ArrowRight } from 'lucide-react'
+import { Music4, Heart, ArrowRight } from 'lucide-react'
+import { Button } from '../ui/Button'
+import { Card } from '../ui/Card'
+import { Chip } from '../ui/Chip'
+
+const MotionChip = motion.create(Chip)
+const MotionCard = motion.create(Card)
 
 const CATS = [
   { id: 'alankars',  icon: Music4,        label: 'Alankars',  count: '95',    suffix: 'exercises', color: '#2E7D32', bg: 'rgba(46,125,50,0.08)',  example: ['Sa Re Ga Ma', 'Paltas', 'Gamaks'] },
@@ -14,8 +20,8 @@ export default function PopularCategories() {
   const cat = CATS.find(c => c.id === active)
 
   return (
-    <section id="categories" className="section-pad bg-[#FAF8F2]">
-      <div className="max-w-[1280px] mx-auto px-6 lg:px-10">
+    <section id="categories" className="section-pad bg-ivory">
+      <div className="max-w-7xl mx-auto px-6 lg:px-10">
         {/* Header */}
         <div ref={ref} className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-12">
           <div>
@@ -31,14 +37,7 @@ export default function PopularCategories() {
               initial={{ opacity: 0, y: 14 }}
               animate={inView ? { opacity: 1, y: 0 } : {}}
               transition={{ delay: 0.1, duration: 0.55 }}
-              className="font-display text-[#1E4D3D]"
-              style={{
-                fontFamily: "'Cormorant Garamond', Georgia, serif",
-                fontWeight: 600,
-                fontSize: 'clamp(26px, 3vw, 42px)',
-                letterSpacing: '-0.025em',
-                lineHeight: '1.1',
-              }}
+              className="font-inter font-bold text-forest text-[26px] sm:text-[34px] lg:text-[42px] leading-[1.1] tracking-tight"
             >
               Explore by category
             </motion.h2>
@@ -56,35 +55,33 @@ export default function PopularCategories() {
             const Icon = c.icon
             const isActive = active === c.id
             return (
-              <motion.button
+              <MotionChip
                 key={c.id}
                 initial={{ opacity: 0, x: 20 }}
                 animate={inView ? { opacity: 1, x: 0 } : {}}
                 transition={{ delay: 0.3 + i * 0.08, duration: 0.4 }}
                 id={`cat-tab-${c.id}`}
                 onClick={() => setActive(c.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-full font-inter text-sm font-medium transition-all duration-220 flex-shrink-0 border
-                  ${isActive
-                    ? 'bg-[#1E4D3D] text-white border-[#1E4D3D] shadow-md scale-105'
-                    : 'bg-transparent text-[#1E4D3D]/60 border-[#1E4D3D]/12 hover:border-[#1E4D3D]/25 hover:text-[#1E4D3D] hover:bg-white/50'}`}
+                active={isActive}
               >
                 <Icon className="w-3.5 h-3.5" strokeWidth={isActive ? 2 : 1.7} />
                 {c.label}
-                <span className={`text-[11px] font-medium ${isActive ? 'text-white/60' : 'text-[#1E4D3D]/35'}`}>
+                <span className={`text-xs-plus font-medium ${isActive ? 'text-white/60' : 'text-forest/35'}`}>
                   {c.count}+
                 </span>
-              </motion.button>
+              </MotionChip>
             )
           })}
         </motion.div>
 
         {/* Active category preview */}
-        <motion.div
+        <MotionCard
           key={active}
+          variant="glass"
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 300, damping: 25 }}
-          className="flex items-center justify-between p-6 rounded-2xl border border-[#1E4D3D]/10 bg-[#F5F2EA]/60 shadow-[0_8px_32px_rgba(30,77,61,0.04)]"
+          className="flex flex-col sm:flex-row sm:items-center justify-between p-6 gap-6"
           id={`cat-preview-${active}`}
         >
           <div className="flex items-center gap-5">
@@ -95,26 +92,28 @@ export default function PopularCategories() {
               {(() => { const Icon = cat.icon; return <Icon className="w-5 h-5" style={{ color: cat.color }} strokeWidth={1.75} /> })()}
             </div>
             <div>
-              <p className="font-inter text-[#1E4D3D] text-sm font-semibold">{cat.label}</p>
-              <p className="font-inter text-[#1E4D3D]/40 text-xs mt-0.5">{cat.count}+ {cat.suffix}</p>
+              <p className="font-inter text-forest text-sm font-semibold">{cat.label}</p>
+              <p className="font-inter text-forest/40 text-xs mt-0.5">{cat.count}+ {cat.suffix}</p>
               <div className="flex gap-2 mt-2 flex-wrap">
                 {cat.example.map((ex) => (
-                  <span key={ex} className="px-2.5 py-1 rounded-full bg-[#1E4D3D]/5 text-[#1E4D3D]/50 font-inter text-[11px]">
+                  <span key={ex} className="px-3 py-1 rounded-full bg-forest/5 text-forest/50 font-inter text-xs-plus">
                     {ex}
                   </span>
                 ))}
               </div>
             </div>
           </div>
-          <a
+          <Button
             href={`#${active}`}
             id={`cat-browse-${active}`}
-            className="hidden sm:flex items-center gap-1.5 btn-ghost !px-5 !py-2.5 !text-xs flex-shrink-0"
+            variant="ghost"
+            size="md"
+            className="hidden sm:flex flex-shrink-0"
           >
             Browse {cat.label}
-            <ArrowRight className="w-3.5 h-3.5" />
-          </a>
-        </motion.div>
+            <ArrowRight className="w-4 h-4 ml-1" />
+          </Button>
+        </MotionCard>
       </div>
     </section>
   )

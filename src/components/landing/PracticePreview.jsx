@@ -10,15 +10,15 @@ const WAVE_HEIGHTS = [4, 8, 14, 10, 20, 14, 24, 18, 28, 22, 32, 24, 20, 28, 18, 
 
 function NoteDisplay({ activeIndex }) {
   return (
-    <div className="flex items-end gap-1.5 sm:gap-2.5 overflow-x-auto pb-1">
+    <div className="flex items-end gap-2 sm:gap-2 overflow-x-auto pb-1">
       {NOTES.map((note, i) => {
         const isActive = i === activeIndex
         const result = NOTE_RESULTS[i]
         return (
           <div
             key={note}
-            className={`flex-shrink-0 flex flex-col items-center gap-1.5 px-2 py-2.5 rounded-xl transition-all duration-300 cursor-default
-              ${isActive ? 'bg-[#1E4D3D] scale-110 shadow-[0_4px_16px_rgba(30,77,61,0.4)]' : 'bg-transparent'}`}
+            className={`flex-shrink-0 flex flex-col items-center gap-2 px-2 py-2 rounded-xl transition-all duration-300 cursor-default
+              ${isActive ? 'bg-forest scale-110 shadow-[0_4px_16px_rgba(30,77,61,0.4)]' : 'bg-transparent'}`}
           >
             <span className={`font-display text-lg font-semibold transition-colors
               ${isActive ? 'text-white' : result ? (result === 'good' ? 'text-emerald-300' : 'text-red-400') : 'text-white/40'}`}
@@ -27,7 +27,7 @@ function NoteDisplay({ activeIndex }) {
               {note}
             </span>
             <div className={`w-1.5 h-1.5 rounded-full transition-colors
-              ${isActive ? 'bg-[#C8A951]' : result === 'good' ? 'bg-emerald-400' : result === 'sharp' ? 'bg-red-400' : 'bg-white/15'}`}
+              ${isActive ? 'bg-gold' : result === 'good' ? 'bg-emerald-400' : result === 'sharp' ? 'bg-red-400' : 'bg-white/15'}`}
             />
           </div>
         )
@@ -38,7 +38,7 @@ function NoteDisplay({ activeIndex }) {
 
 function Waveform() {
   return (
-    <div className="flex items-center gap-[3px] h-10">
+    <div className="flex items-center gap-1 h-10">
       {WAVE_HEIGHTS.map((h, i) => (
         <div
           key={i}
@@ -62,7 +62,7 @@ function ProgressNotes() {
         return (
           <div
             key={note}
-            className={`flex flex-col items-center gap-1 px-2.5 py-2 rounded-xl
+            className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl
               ${result === 'good' ? 'bg-emerald-500/15 border border-emerald-500/25' :
                 result === 'sharp' ? 'bg-red-500/15 border border-red-500/25' :
                 'bg-white/5 border border-white/10'}`}
@@ -101,12 +101,12 @@ export default function PracticePreview() {
   }, [playing])
 
   return (
-    <section className="section-pad bg-[#1E4D3D] relative overflow-hidden" id="preview">
+    <section className="section-pad bg-forest relative overflow-hidden" id="preview">
       {/* Background texture */}
       <div className="absolute inset-0 dot-grid opacity-20 pointer-events-none" />
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-[#C8A951]/6 blur-[120px] pointer-events-none" />
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-gold/6 blur-[120px] pointer-events-none" />
 
-      <div className="max-w-[1280px] mx-auto px-6 lg:px-10 relative">
+      <div className="max-w-7xl mx-auto px-6 lg:px-10 relative">
         <div className="grid lg:grid-cols-[1fr_1.2fr] gap-12 lg:gap-20 items-center">
 
           {/* ── LEFT: Text ── */}
@@ -115,7 +115,7 @@ export default function PracticePreview() {
               initial={{ opacity: 0, y: 8 }}
               animate={inView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.45 }}
-              className="section-eyebrow !text-[#C8A951]/70 mb-4"
+              className="section-eyebrow !text-gold/70 mb-4"
             >
               Practice Mode
             </motion.p>
@@ -123,14 +123,7 @@ export default function PracticePreview() {
               initial={{ opacity: 0, y: 18 }}
               animate={inView ? { opacity: 1, y: 0 } : {}}
               transition={{ delay: 0.1, duration: 0.65 }}
-              className="font-display text-white mb-5"
-              style={{
-                fontFamily: "'Cormorant Garamond', Georgia, serif",
-                fontWeight: 600,
-                fontSize: 'clamp(32px, 3.5vw, 50px)',
-                lineHeight: '1.1',
-                letterSpacing: '-0.025em',
-              }}
+              className="font-inter font-bold text-white mb-6 text-[32px] sm:text-[40px] lg:text-[50px] leading-[1.1] tracking-tight"
             >
               AI listens while<br />you play
             </motion.h2>
@@ -140,7 +133,7 @@ export default function PracticePreview() {
               transition={{ delay: 0.22, duration: 0.55 }}
               className="text-white/50 font-inter text-[0.9375rem] leading-relaxed mb-8 max-w-[360px]"
             >
-              Play any note. BansuriAI detects your pitch in milliseconds and tells you exactly 
+              Play any note. Flutify detects your pitch in milliseconds and tells you exactly 
               what to fix — sharp, flat, or perfect. Your personal guru, always listening.
             </motion.p>
 
@@ -157,9 +150,9 @@ export default function PracticePreview() {
                 'Adjustable BPM with tanpura drone',
                 'Session stats: accuracy, time, notes',
               ].map((f) => (
-                <div key={f} className="flex items-center gap-2.5">
-                  <div className="w-4 h-4 rounded-full bg-[#C8A951]/20 flex items-center justify-center flex-shrink-0">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#C8A951]" />
+                <div key={f} className="flex items-center gap-3">
+                  <div className="w-4 h-4 rounded-full bg-gold/20 flex items-center justify-center flex-shrink-0">
+                    <div className="w-1.5 h-1.5 rounded-full bg-gold" />
                   </div>
                   <p className="font-inter text-sm text-white/60">{f}</p>
                 </div>
@@ -194,14 +187,14 @@ export default function PracticePreview() {
                   <p className="text-white/35 font-inter text-xs mt-0.5">Alankar 4 · Sa Re Ga Ma</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-[#C8A951] font-inter text-xs font-medium">05:32</span>
+                  <span className="text-gold font-inter text-xs font-medium">05:32</span>
                   <div className="w-2 h-2 rounded-full bg-red-400 animate-pulse" />
                 </div>
               </div>
 
-              <div className="p-6 flex flex-col gap-5">
+              <div className="p-6 flex flex-col gap-6">
                 {/* Now playing label */}
-                <p className="text-[#C8A951]/70 font-inter text-[10px] font-semibold uppercase tracking-[0.1em]">Now Playing</p>
+                <p className="text-gold/70 font-inter text-[10px] font-semibold uppercase tracking-[0.1em]">Now Playing</p>
 
                 {/* Note display */}
                 <NoteDisplay activeIndex={activeNote} />
@@ -229,7 +222,7 @@ export default function PracticePreview() {
                   </button>
                   <button
                     onClick={() => setPlaying(!playing)}
-                    className="w-10 h-10 rounded-full bg-[#1E4D3D] flex items-center justify-center hover:bg-[#2D6A57] transition-colors shadow-lg"
+                    className="w-10 h-10 rounded-full bg-forest flex items-center justify-center hover:bg-[#2D6A57] transition-colors shadow-lg"
                     id="preview-play-toggle"
                   >
                     {playing
@@ -247,9 +240,9 @@ export default function PracticePreview() {
                 </div>
 
                 {/* Instruction */}
-                <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#C8A951]/8 border border-[#C8A951]/15">
-                  <div className="w-4 h-4 rounded-full bg-[#C8A951]/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#C8A951]" />
+                <div className="flex items-start gap-3 p-4 rounded-xl bg-gold/8 border border-gold/15">
+                  <div className="w-4 h-4 rounded-full bg-gold/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <div className="w-1.5 h-1.5 rounded-full bg-gold" />
                   </div>
                   <p className="text-white/50 font-inter text-[11px] leading-relaxed">
                     Play the notes in order. AI will listen and give you real-time feedback.
@@ -270,9 +263,9 @@ export default function PracticePreview() {
                   <span className="text-emerald-400 font-inter text-xs font-semibold">Listening...</span>
                 </div>
                 <div className="flex items-center gap-4">
-                  <div className="text-center">
+                  <div className="flex flex-col items-start w-[72px]">
                     <p className="text-red-400 font-display text-2xl font-semibold" style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>Ga</p>
-                    <p className="text-white/35 font-inter text-[10px]">Slightly Sharp</p>
+                    <p className="text-white/35 font-inter text-[10px] leading-tight mt-0.5">Slightly Sharp</p>
                   </div>
                   <div className="flex-1">
                     <div className="flex justify-between mb-1">

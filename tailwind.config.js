@@ -25,6 +25,9 @@ export default {
         inter:     ['"Inter"', 'system-ui', 'sans-serif'],
       },
       fontSize: {
+        '2xs':      ['0.625rem',  { lineHeight: '1rem' }],
+        '3xs':      ['0.5rem',    { lineHeight: '0.75rem' }],
+        'xs-plus':  ['0.8125rem', { lineHeight: '1.25rem' }],
         'display':  ['clamp(52px, 6vw, 88px)', { lineHeight: '1.05', letterSpacing: '-0.02em' }],
         'display-sm': ['clamp(36px, 4vw, 56px)', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
         'headline': ['clamp(24px, 2.5vw, 32px)', { lineHeight: '1.2', letterSpacing: '-0.01em' }],
@@ -76,6 +79,18 @@ export default {
       },
       backdropBlur: {
         xs: '2px',
+      },
+      transitionDuration: {
+        '120': '120ms',
+        '150': '150ms',
+        '180': '180ms',
+        '200': '200ms',
+        '250': '250ms',
+        '300': '300ms',
+        '350': '350ms',
+        '400': '400ms',
+        '500': '500ms',
+        '600': '600ms',
       },
     },
   },

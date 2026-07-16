@@ -28,20 +28,20 @@ export default function Navbar() {
         transition={{ duration: 0.55, ease: [0.4, 0, 0.2, 1] }}
         className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
           scrolled
-            ? 'bg-[#FAF8F2]/88 backdrop-blur-xl border-b border-[#1E4D3D]/6'
+            ? 'bg-ivory/88 backdrop-blur-xl border-b border-forest/6'
             : 'bg-transparent'
         }`}
       >
-        <div className="max-w-[1280px] mx-auto px-6 lg:px-10">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10">
           <div className={`flex items-center transition-all duration-300 ${scrolled ? 'h-[56px]' : 'h-[64px]'} gap-8`}>
 
             {/* ── Logo ── */}
             <a href="#home" id="nav-logo" className="flex items-center gap-2.5 flex-shrink-0 group">
-              <div className="w-[30px] h-[30px] rounded-[8px] bg-[#1E4D3D] flex items-center justify-center shadow-sm group-hover:shadow-[0_4px_16px_rgba(30,77,61,0.3)] transition-shadow duration-300">
-                <Music2 className="w-[15px] h-[15px] text-[#C8A951]" />
+              <div className="w-[30px] h-[30px] rounded-[8px] bg-forest flex items-center justify-center shadow-sm group-hover:shadow-[0_4px_16px_rgba(30,77,61,0.3)] transition-shadow duration-300">
+                <Music2 className="w-[15px] h-[15px] text-gold" />
               </div>
-              <span className="font-display text-[#1E4D3D] text-[1.2rem] font-semibold">
-                Bansuri<span className="text-[#C8A951]">AI</span>
+              <span className="font-display text-forest text-[1.2rem] font-semibold">
+                Flut<span className="text-gold">ify</span>
               </span>
             </a>
 
@@ -53,9 +53,16 @@ export default function Navbar() {
                   href={link.href}
                   id={`nav-${link.id}`}
                   onClick={() => setActive(link.id)}
-                  className={`nav-link ${active === link.id ? 'active' : ''}`}
+                  className="relative px-3 py-1.5 font-inter text-sm font-medium transition-colors duration-200 text-forest/70 hover:text-forest active:scale-[0.97]"
                 >
                   {link.label}
+                  {active === link.id && (
+                    <motion.div
+                      layoutId="nav-indicator"
+                      className="absolute left-3 right-3 -bottom-1 h-[2px] bg-forest rounded-t-full"
+                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                    />
+                  )}
                 </a>
               ))}
             </nav>
@@ -63,27 +70,27 @@ export default function Navbar() {
             {/* ── Right Cluster ── */}
             <div className="hidden lg:flex items-center gap-2 flex-shrink-0">
               {/* Streak badge */}
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1E4D3D]/6 border border-[#1E4D3D]/10">
-                <Flame className="w-3.5 h-3.5 text-[#C8A951]" />
-                <span className="font-inter text-xs font-semibold text-[#1E4D3D]">12 day streak</span>
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest/6 border border-forest/10">
+                <Flame className="w-3.5 h-3.5 text-gold" />
+                <span className="font-inter text-xs font-semibold text-forest">12 day streak</span>
               </div>
               
               {/* Search */}
-              <button id="nav-search" aria-label="Search" className="w-9 h-9 flex items-center justify-center rounded-full text-[#1E4D3D]/50 hover:text-[#1E4D3D] hover:bg-[#1E4D3D]/6 transition-all duration-200">
+              <button id="nav-search" aria-label="Search" className="w-9 h-9 flex items-center justify-center rounded-full text-forest/50 hover:text-forest hover:bg-forest/6 transition-all duration-200">
                 <Search className="w-[15px] h-[15px]" />
               </button>
 
               {/* Bell */}
-              <button id="nav-bell" aria-label="Notifications" className="relative w-9 h-9 flex items-center justify-center rounded-full text-[#1E4D3D]/50 hover:text-[#1E4D3D] hover:bg-[#1E4D3D]/6 transition-all duration-200">
+              <button id="nav-bell" aria-label="Notifications" className="relative w-9 h-9 flex items-center justify-center rounded-full text-forest/50 hover:text-forest hover:bg-forest/6 transition-all duration-200">
                 <Bell className="w-[15px] h-[15px]" />
-                <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#C8A951]" />
+                <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-gold" />
               </button>
 
               {/* Divider */}
-              <div className="w-px h-5 bg-[#1E4D3D]/12 mx-1" />
+              <div className="w-px h-5 bg-forest/12 mx-1" />
 
               {/* Login */}
-              <button id="nav-login" className="font-inter text-xs font-medium text-[#1E4D3D]/70 hover:text-[#1E4D3D] px-3 py-2 transition-colors duration-200">
+              <button id="nav-login" className="font-inter text-xs font-medium text-forest/70 hover:text-forest px-3 py-2 transition-colors duration-200">
                 Log in
               </button>
 
@@ -96,12 +103,12 @@ export default function Navbar() {
 
             {/* ── Mobile toggle ── */}
             <button
-              className="lg:hidden ml-auto w-9 h-9 flex items-center justify-center rounded-full hover:bg-[#1E4D3D]/6 transition-all"
+              className="lg:hidden ml-auto w-9 h-9 flex items-center justify-center rounded-full hover:bg-forest/6 transition-all"
               onClick={() => setMobileOpen(!mobileOpen)}
               id="nav-mobile"
               aria-label="Toggle menu"
             >
-              {mobileOpen ? <X className="w-4 h-4 text-[#1E4D3D]" /> : <Menu className="w-4 h-4 text-[#1E4D3D]" />}
+              {mobileOpen ? <X className="w-4 h-4 text-forest" /> : <Menu className="w-4 h-4 text-forest" />}
             </button>
           </div>
         </div>
@@ -115,14 +122,14 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22 }}
-            className="fixed top-16 inset-x-0 z-40 bg-[#FAF8F2]/95 backdrop-blur-xl border-b border-[#1E4D3D]/8 lg:hidden"
+            className="fixed top-16 inset-x-0 z-40 bg-ivory/95 backdrop-blur-xl border-b border-forest/8 lg:hidden"
           >
-            <div className="max-w-[1280px] mx-auto px-6 py-5 flex flex-col gap-1">
+            <div className="max-w-7xl mx-auto px-6 py-5 flex flex-col gap-1">
               {navLinks.map((link) => (
                 <a
                   key={link.id}
                   href={link.href}
-                  className="text-[#1E4D3D]/80 font-inter text-sm font-medium py-2.5 border-b border-[#1E4D3D]/5 last:border-0 hover:text-[#1E4D3D] transition-colors"
+                  className="text-forest/80 font-inter text-sm font-medium py-3 border-b border-forest/5 last:border-0 hover:text-forest transition-colors"
                   onClick={() => setMobileOpen(false)}
                 >
                   {link.label}

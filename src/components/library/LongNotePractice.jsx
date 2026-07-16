@@ -13,14 +13,13 @@ export default function LongNotePractice() {
   return (
     <section>
       <div className="mb-10 text-center max-w-2xl mx-auto flex flex-col items-center">
-        <div className="w-12 h-12 rounded-full bg-[#2E7D32]/10 flex items-center justify-center mb-4">
-          <Wind className="w-6 h-6 text-[#2E7D32]" />
+        <div className="w-12 h-12 rounded-full bg-bamboo/10 flex items-center justify-center mb-4">
+          <Wind className="w-6 h-6 text-bamboo" />
         </div>
-        <h2 className="font-display text-[2.25rem] font-semibold text-[#1E4D3D] mb-3"
-            style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+        <h2 className="font-inter text-[32px] sm:text-[36px] font-bold text-forest mb-3 tracking-tight">
           Breathing & Long Notes
         </h2>
-        <p className="font-inter text-sm text-[#1E4D3D]/70">
+        <p className="font-inter text-sm text-forest/70">
           The secret to a beautiful Bansuri tone is breath control. Practice holding a single, steady note (like Sa) without wavering in pitch or volume.
         </p>
       </div>
@@ -28,7 +27,7 @@ export default function LongNotePractice() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {DURATIONS.map((d, i) => (
           <Link
-            to="/practice/alankar"
+            to="/practice/session"
             key={d.seconds}
           >
             <motion.div
@@ -36,7 +35,7 @@ export default function LongNotePractice() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
               transition={{ duration: 0.4, delay: i * 0.1 }}
-              className="relative overflow-hidden group p-6 rounded-[24px] bg-white border border-[#1E4D3D]/5 shadow-[0_8px_24px_rgba(30,77,61,0.03)] hover:shadow-[0_16px_40px_rgba(30,77,61,0.08)] hover:-translate-y-1 transition-all duration-300 flex flex-col items-center text-center"
+              className="relative overflow-hidden group p-6 rounded-[24px] bg-white border border-forest/5 shadow-[0_8px_24px_rgba(30,77,61,0.03)] hover:shadow-[0_16px_40px_rgba(30,77,61,0.08)] hover:-translate-y-1 transition-all duration-300 flex flex-col items-center text-center"
             >
               {/* Animated wave background on hover */}
               <div 
@@ -44,21 +43,20 @@ export default function LongNotePractice() {
                 style={{ height: '50%', backgroundImage: `linear-gradient(to top, ${d.color}, transparent)` }}
               />
 
-              <span className="font-inter text-[10px] uppercase tracking-[0.15em] font-semibold mb-3" style={{ color: d.color }}>
+              <span className="font-inter text-2xs uppercase tracking-[0.15em] font-semibold mb-3" style={{ color: d.color }}>
                 {d.label}
               </span>
               
               <div className="flex items-baseline gap-1 mb-2 relative z-10">
-                <span className="font-display font-semibold text-5xl text-[#1E4D3D]"
-                      style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+                <span className="font-inter font-bold text-5xl text-forest tracking-tight">
                   {d.seconds}
                 </span>
-                <span className="font-inter text-sm font-medium text-[#1E4D3D]/50">
+                <span className="font-inter text-sm font-medium text-forest/50">
                   sec
                 </span>
               </div>
               
-              <span className="font-inter text-xs text-[#1E4D3D]/40 mt-2">
+              <span className="font-inter text-xs text-forest/40 mt-2">
                 Hold duration
               </span>
             </motion.div>

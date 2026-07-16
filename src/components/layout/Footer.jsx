@@ -24,8 +24,8 @@ const LINKS = {
 
 export default function Footer() {
   return (
-    <footer id="footer" className="bg-[#FAF8F2] border-t border-[#1E4D3D]/8">
-      <div className="max-w-[1280px] mx-auto px-6 lg:px-10">
+    <footer id="footer" className="bg-ivory border-t border-forest/8">
+      <div className="max-w-7xl mx-auto px-6 lg:px-10">
 
         {/* Main */}
         <div className="grid grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] gap-10 py-16 lg:py-20">
@@ -33,39 +33,39 @@ export default function Footer() {
           {/* Brand */}
           <div className="col-span-2 lg:col-span-1 flex flex-col gap-5">
             <a href="#home" id="footer-logo" className="flex items-center gap-2.5 w-fit">
-              <div className="w-8 h-8 rounded-[9px] bg-[#1E4D3D] flex items-center justify-center">
-                <Music2 className="w-4 h-4 text-[#C8A951]" />
+              <div className="w-8 h-8 rounded-[9px] bg-forest flex items-center justify-center">
+                <Music2 className="w-4 h-4 text-gold" />
               </div>
-              <span className="font-display text-[#1E4D3D] text-[1.2rem] font-semibold"
+              <span className="font-display text-forest text-[1.2rem] font-semibold"
                 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
-                Bansuri<span className="text-[#C8A951]">AI</span>
+                Flut<span className="text-gold">ify</span>
               </span>
             </a>
 
-            <p className="text-[#1E4D3D]/45 font-inter text-sm leading-relaxed max-w-[220px]">
+            <p className="text-forest/45 font-inter text-sm leading-relaxed max-w-[220px]">
               Master Indian classical flute with an AI Guru that's always listening, always patient.
             </p>
 
             {/* Live count */}
             <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-[#2E7D32] animate-pulse" />
-              <span className="font-inter text-[11px] text-[#1E4D3D]/40">10,000+ students practicing today</span>
+              <div className="w-1.5 h-1.5 rounded-full bg-bamboo animate-pulse" />
+              <span className="font-inter text-xs-plus text-forest/40">10,000+ students practicing today</span>
             </div>
 
             {/* Newsletter */}
             <div className="flex items-center gap-2 mt-1">
-              <div className="flex items-center gap-2 flex-1 px-3.5 py-2.5 rounded-full bg-[#F3F0E8] border border-[#1E4D3D]/10">
-                <Mail className="w-3.5 h-3.5 text-[#1E4D3D]/30 flex-shrink-0" />
+              <div className="flex items-center gap-2 flex-1 px-4 py-2 rounded-full bg-[#F3F0E8] border border-forest/10">
+                <Mail className="w-3.5 h-3.5 text-forest/30 flex-shrink-0" />
                 <input
                   id="footer-email"
                   type="email"
                   placeholder="your@email.com"
-                  className="bg-transparent text-[11px] font-inter text-[#1E4D3D] placeholder:text-[#1E4D3D]/30 outline-none flex-1 min-w-0"
+                  className="bg-transparent text-xs-plus font-inter text-forest placeholder:text-forest/30 outline-none flex-1 min-w-0"
                 />
               </div>
               <button
                 id="footer-subscribe"
-                className="w-10 h-10 rounded-full bg-[#1E4D3D] flex items-center justify-center flex-shrink-0 hover:bg-[#163829] transition-colors"
+                className="w-10 h-10 rounded-full bg-forest flex items-center justify-center flex-shrink-0 hover:bg-[#163829] transition-colors"
                 aria-label="Subscribe"
               >
                 <ArrowUpRight className="w-4 h-4 text-white" />
@@ -76,7 +76,7 @@ export default function Footer() {
           {/* Link columns */}
           {Object.entries(LINKS).map(([group, links]) => (
             <div key={group} className="flex flex-col gap-4">
-              <h4 className="font-inter text-[11px] font-semibold uppercase tracking-[0.1em] text-[#1E4D3D]">
+              <h4 className="font-inter text-xs-plus font-semibold uppercase tracking-[0.1em] text-forest">
                 {group}
               </h4>
               <ul className="flex flex-col gap-2.5">
@@ -85,11 +85,11 @@ export default function Footer() {
                     <a
                       href={link.href}
                       id={`footer-${link.label.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}
-                      className="group flex items-center gap-2 text-[#1E4D3D]/45 font-inter text-sm hover:text-[#1E4D3D] transition-colors duration-200"
+                      className="group flex items-center gap-2 text-forest/45 font-inter text-sm hover:text-forest transition-colors duration-200"
                     >
                       {link.label}
                       {link.tag && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-[#2E7D32]/12 text-[#2E7D32] font-inter text-[9px] font-semibold tracking-wide">
+                        <span className="px-2 py-1 rounded-full bg-bamboo/12 text-bamboo font-inter text-3xs font-semibold tracking-wide">
                           {link.tag}
                         </span>
                       )}
@@ -106,11 +106,11 @@ export default function Footer() {
 
         {/* Bottom */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 py-7">
-          <p className="text-[#1E4D3D]/30 font-inter text-xs">
-            © 2026 BansuriAI · All rights reserved
+          <p className="text-forest/30 font-inter text-xs">
+            © 2026 Flutify · All rights reserved
           </p>
-          <p className="text-[#1E4D3D]/25 font-inter text-xs flex items-center gap-1.5">
-            Made with <span className="text-[#C8A951]">♪</span> for Indian classical music
+          <p className="text-forest/25 font-inter text-xs flex items-center gap-1.5">
+            Made with <span className="text-gold">♪</span> for Indian classical music
           </p>
         </div>
       </div>

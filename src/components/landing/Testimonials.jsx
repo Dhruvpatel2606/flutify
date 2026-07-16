@@ -58,26 +58,26 @@ const ALL = [...TESTIMONIALS, ...TESTIMONIALS]
 
 function TestimonialCard({ t }) {
   return (
-    <div className="flex-shrink-0 w-[320px] sm:w-[360px] p-6 rounded-2xl border border-[#1E4D3D]/8 bg-white/70 backdrop-blur-sm mx-2.5 flex flex-col gap-4 cursor-default"
+    <div className="flex-shrink-0 w-80 sm:w-96 p-6 rounded-2xl border border-forest/8 bg-white/70 backdrop-blur-sm mx-3 flex flex-col gap-4 cursor-default"
       style={{ boxShadow: '0 2px 12px rgba(30,77,61,0.06)' }}>
       {/* Stars */}
       <div className="flex gap-0.5">
         {[...Array(t.rating)].map((_, i) => (
-          <span key={i} className="text-[#C8A951] text-sm">★</span>
+          <span key={i} className="text-gold text-sm">★</span>
         ))}
       </div>
       {/* Quote */}
-      <p className="font-inter text-[#1E4D3D]/80 text-sm leading-relaxed flex-1">
+      <p className="font-inter text-forest/80 text-sm leading-relaxed flex-1">
         "{t.quote}"
       </p>
       {/* Author */}
-      <div className="flex items-center gap-3 pt-1 border-t border-[#1E4D3D]/6">
-        <div className="w-9 h-9 rounded-full bg-[#1E4D3D] flex items-center justify-center flex-shrink-0">
+      <div className="flex items-center gap-3 pt-1 border-t border-forest/6">
+        <div className="w-9 h-9 rounded-full bg-forest flex items-center justify-center flex-shrink-0">
           <span className="font-inter text-white text-xs font-semibold">{t.initials}</span>
         </div>
         <div>
-          <p className="font-inter text-[#1E4D3D] text-xs font-semibold">{t.name}</p>
-          <p className="font-inter text-[#1E4D3D]/40 text-[11px]">{t.role} · {t.location}</p>
+          <p className="font-inter text-forest text-xs font-semibold">{t.name}</p>
+          <p className="font-inter text-forest/40 text-xs-plus">{t.role} · {t.location}</p>
         </div>
       </div>
     </div>
@@ -90,7 +90,7 @@ export default function Testimonials() {
 
   return (
     <section id="testimonials" className="section-pad bg-[#F5F2EA]/50 overflow-hidden">
-      <div className="max-w-[1280px] mx-auto px-6 lg:px-10 mb-12">
+      <div className="max-w-7xl mx-auto px-6 lg:px-10 mb-12">
         <div ref={ref} className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
             <motion.p
@@ -105,14 +105,7 @@ export default function Testimonials() {
               initial={{ opacity: 0, y: 14 }}
               animate={inView ? { opacity: 1, y: 0 } : {}}
               transition={{ delay: 0.1, duration: 0.55 }}
-              className="font-display text-[#1E4D3D]"
-              style={{
-                fontFamily: "'Cormorant Garamond', Georgia, serif",
-                fontWeight: 600,
-                fontSize: 'clamp(28px, 3vw, 44px)',
-                letterSpacing: '-0.025em',
-                lineHeight: '1.1',
-              }}
+              className="font-inter font-bold text-forest text-[28px] sm:text-[36px] lg:text-[44px] leading-[1.1] tracking-tight"
             >
               Loved by learners<br />across India
             </motion.h2>
@@ -124,9 +117,9 @@ export default function Testimonials() {
             className="flex flex-col items-start sm:items-end gap-1"
           >
             <div className="flex gap-0.5">
-              {[...Array(5)].map((_, i) => <span key={i} className="text-[#C8A951] text-lg">★</span>)}
+              {[...Array(5)].map((_, i) => <span key={i} className="text-gold text-lg">★</span>)}
             </div>
-            <p className="font-inter text-[#1E4D3D]/50 text-sm">4.9 / 5 · 2,300+ reviews</p>
+            <p className="font-inter text-forest/50 text-sm">4.9 / 5 · 2,300+ reviews</p>
           </motion.div>
         </div>
       </div>

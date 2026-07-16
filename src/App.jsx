@@ -1,17 +1,29 @@
 import './index.css'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { AnimatePresence } from 'framer-motion'
 import LandingPage  from './pages/LandingPage'
 import PracticeStudio from './pages/PracticeStudio'
-import AlankarPlayer from './pages/AlankarPlayer'
+import PracticeSession from './pages/PracticeSession'
+import PageTransition from './components/layout/PageTransition'
+
+function AnimatedRoutes() {
+  const location = useLocation()
+  
+  return (
+    <AnimatePresence mode="wait">
+      <Routes location={location} key={location.pathname}>
+        <Route path="/"         element={<PageTransition><LandingPage /></PageTransition>} />
+        <Route path="/practice" element={<PageTransition><PracticeStudio /></PageTransition>} />
+        <Route path="/practice/session" element={<PageTransition><PracticeSession /></PageTransition>} />
+      </Routes>
+    </AnimatePresence>
+  )
+}
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/"         element={<LandingPage />} />
-        <Route path="/practice" element={<PracticeStudio />} />
-        <Route path="/practice/alankar" element={<AlankarPlayer />} />
-      </Routes>
+      <AnimatedRoutes />
     </BrowserRouter>
   )
 }

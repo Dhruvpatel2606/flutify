@@ -30,12 +30,12 @@ export default function Statistics() {
   const inView = useInView(ref, { once: true, margin: '-100px' })
 
   return (
-    <section id="stats" className="relative overflow-hidden bg-[#1E4D3D] py-20 lg:py-28">
+    <section id="stats" className="relative overflow-hidden bg-forest py-20 lg:py-28">
       {/* Dot grid overlay */}
       <div className="absolute inset-0 dot-grid opacity-15 pointer-events-none" />
       {/* Glow accents */}
-      <div className="absolute top-0 left-1/3 w-[400px] h-[400px] rounded-full bg-[#C8A951]/6 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-[320px] h-[320px] rounded-full bg-[#2E7D32]/10 blur-[100px] pointer-events-none" />
+      <div className="absolute top-0 left-1/3 w-[400px] h-[400px] rounded-full bg-gold/6 blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-0 right-1/4 w-[320px] h-[320px] rounded-full bg-bamboo/10 blur-[100px] pointer-events-none" />
 
       <div className="max-w-[1280px] mx-auto px-6 lg:px-10 relative" ref={ref}>
 
@@ -45,7 +45,7 @@ export default function Statistics() {
             initial={{ opacity: 0, y: 8 }}
             animate={inView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.45 }}
-            className="section-eyebrow !text-[#C8A951]/60 mb-4"
+            className="section-eyebrow !text-gold/60 mb-4"
           >
             By The Numbers
           </motion.p>
@@ -76,22 +76,15 @@ export default function Statistics() {
               animate={inView ? { opacity: 1 } : {}}
               whileHover={{ scale: 1.05, zIndex: 10 }}
               transition={{ opacity: { delay: 0.2 + i * 0.1, duration: 0.6 }, scale: { duration: 0.2 } }}
-              className="flex flex-col items-center text-center gap-2.5 bg-[#1E4D3D] px-8 py-12 hover:bg-[#1A4334] transition-colors duration-300 relative"
+              className="flex flex-col items-start text-left gap-2 bg-forest px-8 py-10 hover:bg-[#1A4334] transition-colors duration-300 relative"
             >
-              <div
-                className="font-display text-[#C8A951]"
-                style={{
-                  fontFamily: "'Cormorant Garamond', Georgia, serif",
-                  fontWeight: 600,
-                  fontSize: 'clamp(44px, 5vw, 70px)',
-                  lineHeight: 1,
-                  letterSpacing: '-0.02em',
-                }}
-              >
-                <CountUp end={s.end} suffix={s.suffix} run={inView} />
+              <div className="flex items-center gap-3 mb-2">
+                <span className="font-inter font-bold text-4xl text-gold tracking-tight leading-none">
+                  <CountUp end={s.end} suffix={s.suffix} run={inView} />
+                </span>
               </div>
-              <p className="text-white font-inter text-[0.8125rem] font-semibold">{s.label}</p>
-              <p className="text-white/30 font-inter text-[11px]">{s.sub}</p>
+              <p className="text-white font-inter text-[13px] font-semibold tracking-wide uppercase">{s.label}</p>
+              <p className="text-white/40 font-inter text-xs mt-1 leading-relaxed max-w-[200px]">{s.sub}</p>
             </motion.div>
           ))}
         </div>

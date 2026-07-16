@@ -23,13 +23,13 @@ function OctaveGroup({ title, notes, delay }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
       transition={{ duration: 0.5, delay }}
-      className="p-5 sm:p-8 rounded-[28px] bg-white border border-[#1E4D3D]/5 shadow-[0_12px_40px_rgba(30,77,61,0.03)]"
+      className="p-6 sm:p-8 rounded-[28px] bg-white border border-forest/5 shadow-[0_12px_40px_rgba(30,77,61,0.03)]"
     >
       <div className="flex items-center justify-between mb-8">
-        <h3 className="font-inter text-sm font-semibold text-[#1E4D3D]/60 uppercase tracking-[0.1em]">
+        <h3 className="font-inter text-sm font-semibold text-forest/60 uppercase tracking-[0.1em]">
           {title}
         </h3>
-        <Link to="/practice/alankar" className="font-inter text-xs font-medium text-[#C8A951] hover:text-[#2E7D32] transition-colors">
+        <Link to="/practice/session" className="font-inter text-xs font-medium text-gold hover:text-bamboo transition-colors">
           Practice Octave &rarr;
         </Link>
       </div>
@@ -37,15 +37,15 @@ function OctaveGroup({ title, notes, delay }) {
       <div className="flex flex-wrap gap-4">
         {notes.map((note, i) => (
           <Link
-            to="/practice/alankar"
+            to="/practice/session"
             key={i}
-            className="flex flex-col items-center justify-center w-20 h-24 rounded-[20px] bg-[#FAF8F2] border border-[#1E4D3D]/8 hover:border-[#2E7D32]/30 hover:bg-[#2E7D32]/5 hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(46,125,50,0.12)] transition-all duration-300 group"
+            className="flex flex-col items-center justify-center w-20 h-24 rounded-[20px] bg-ivory border border-forest/8 hover:border-bamboo/30 hover:bg-bamboo/5 hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(46,125,50,0.12)] transition-all duration-300 group"
           >
-            <span className="font-display text-3xl font-semibold text-[#1E4D3D] group-hover:text-[#2E7D32] transition-colors"
+            <span className="font-display text-3xl font-semibold text-forest group-hover:text-bamboo transition-colors"
                   style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
               {note.name}
             </span>
-            <span className="font-inter text-[11px] text-[#1E4D3D]/40 mt-1">
+            <span className="font-inter text-xs-plus text-forest/40 mt-1">
               {note.sub}
             </span>
           </Link>
@@ -59,11 +59,10 @@ export default function BasicNotes() {
   return (
     <section>
       <div className="mb-10">
-        <h2 className="font-display text-[2.25rem] font-semibold text-[#1E4D3D] mb-2"
-            style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
+        <h2 className="font-inter text-[32px] sm:text-[36px] font-bold text-forest mb-2 tracking-tight">
           Basic Notes
         </h2>
-        <p className="font-inter text-sm text-[#1E4D3D]/60 max-w-2xl">
+        <p className="font-inter text-sm text-forest/60 max-w-2xl">
           Master individual notes across all three octaves. Focus on pure tone and breath stability.
         </p>
       </div>
