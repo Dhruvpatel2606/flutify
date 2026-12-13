@@ -5,19 +5,22 @@ export function usePracticeEngine(initialExercise = null) {
   const [currentNoteIndex, setCurrentNoteIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   const notes = currentExercise?.notes || [];
   const totalNotes = notes.length;
 
-  // Timer logic
+  // Timer starts only after the user begins playing
   useEffect(() => {
-    if (isPaused || isFinished || !currentExercise) return;
+    if (!hasStarted || isPaused || isFinished || !currentExercise) return;
     const timer = setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [isPaused, isFinished, currentExercise]);
+  }, [hasStarted, isPaused, isFinished, currentExercise]);
+
+  const startTimer = useCallback(() => setHasStarted(true), []);
 
   const play = useCallback(() => setIsPaused(false), []);
   const pause = useCallback(() => setIsPaused(true), []);
@@ -38,6 +41,7 @@ export function usePracticeEngine(initialExercise = null) {
     setCurrentNoteIndex(0);
     setIsFinished(false);
     setIsPaused(false);
+    setHasStarted(false);
     setElapsedSeconds(0);
   }, []);
 
@@ -51,6 +55,7 @@ export function usePracticeEngine(initialExercise = null) {
     setCurrentNoteIndex(0);
     setIsFinished(false);
     setIsPaused(false);
+    setHasStarted(false);
     setElapsedSeconds(0);
   }, []);
 
@@ -68,8 +73,10 @@ export function usePracticeEngine(initialExercise = null) {
     notes,
     isPaused,
     isFinished,
+    hasStarted,
     elapsedSeconds,
     formattedTime,
+    startTimer,
     play,
     pause,
     togglePause,

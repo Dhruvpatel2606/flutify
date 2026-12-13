@@ -16,11 +16,14 @@ export default function PracticeTopBar({
   onToggleMic,
   scaleId = 'C',
   onChangeScale,
+  customSaHz = null,
+  onCalibrateSa,
+  canCalibrateSa = false,
 }) {
   const progressPercent = Math.round((currentNoteIndex / totalNotes) * 100) || 0
 
   return (
-    <nav className="h-[52px] bg-ivory/95 backdrop-blur-xl border-b border-forest/8 flex items-center justify-between px-6 z-40 sticky top-0">
+    <nav className="h-[52px] bg-ivory/95 border-b border-forest/8 flex items-center justify-between px-6 z-40 sticky top-0">
 
       {/* Left */}
       <div className="flex items-center gap-4">
@@ -81,20 +84,35 @@ export default function PracticeTopBar({
       </div>
 
       {/* Right */}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
         {isMicActive && onChangeScale && (
           <select
             aria-label="Bansuri Scale (Sa)"
-            value={scaleId}
+            value={customSaHz ? 'CUSTOM' : scaleId}
             onChange={(e) => onChangeScale(e.target.value)}
             className="hidden sm:block rounded-lg border border-forest/15 bg-white px-2.5 py-1.5 font-inter text-xs font-medium text-forest focus:outline-none focus:border-forest"
           >
+            {customSaHz && (
+              <option value="CUSTOM">Sa = {customSaHz} Hz</option>
+            )}
             {BANSURI_SCALES.map((s) => (
               <option key={s.id} value={s.id}>
                 Sa = {s.label}
               </option>
             ))}
           </select>
+        )}
+
+        {isMicActive && onCalibrateSa && (
+          <Button
+            onClick={onCalibrateSa}
+            disabled={!canCalibrateSa}
+            variant="outline"
+            size="sm"
+            title="Play your flute's Sa and click to auto-tune to your Bansuri"
+          >
+            Set Sa
+          </Button>
         )}
 
         {onToggleMic && (

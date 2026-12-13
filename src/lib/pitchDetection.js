@@ -1,10 +1,17 @@
-// Common Bansuri tonic (Madhya Sa) frequencies in Hz
+// All 12 Bansuri tonic (Madhya Sa) frequencies in Hz (4th/5th octave standard flutes)
 export const BANSURI_SCALES = [
   { id: 'C', label: 'C (Madhya)', saHz: 523.25 },
+  { id: 'C#', label: 'C# (Madhya)', saHz: 554.37 },
   { id: 'D', label: 'D (Madhya)', saHz: 587.33 },
+  { id: 'D#', label: 'D# (Madhya)', saHz: 622.25 },
   { id: 'E', label: 'E (Bass)', saHz: 329.63 },
+  { id: 'F', label: 'F (Bass)', saHz: 349.23 },
+  { id: 'F#', label: 'F# (Bass)', saHz: 369.99 },
   { id: 'G', label: 'G (Bass)', saHz: 392.0 },
+  { id: 'G#', label: 'G# (Bass)', saHz: 415.3 },
   { id: 'A', label: 'A (Medium)', saHz: 440.0 },
+  { id: 'A#', label: 'A# (Medium)', saHz: 466.16 },
+  { id: 'B', label: 'B (Medium)', saHz: 493.88 },
 ]
 
 // Swara semitone offsets relative to Madhya Sa (0)
@@ -30,8 +37,9 @@ const SWARA_TABLE = [
 ]
 
 /**
- * Detect fundamental frequency from a time-domain Float32Array buffer
- * using normalized autocorrelation with parabolic interpolation.
+ * YIN pitch detection (CMNDF + parabolic interpolation).
+ * Far more resistant to flute breath noise and 2nd-harmonic octave jumps
+ * than plain autocorrelation.
  */
 export function detectPitch(buffer, sampleRate) {
   const size = buffer.length
@@ -42,76 +50,82 @@ export function detectPitch(buffer, sampleRate) {
   }
   rms = Math.sqrt(rms / size)
 
-  // Gate out background silence
-  if (rms < 0.012) {
+  // Gate out quiet room noise
+  if (rms < 0.009) {
     return { frequency: null, clarity: 0, rms }
   }
 
-  // Flute pitch range (~160 Hz to ~1900 Hz)
-  const minLag = Math.max(2, Math.floor(sampleRate / 1900))
-  const maxLag = Math.min(Math.floor(size / 2), Math.floor(sampleRate / 160))
+  // Bansuri frequency range: ~150 Hz (Mandra Pa on Bass E) to ~2100 Hz (Taar Sa'')
+  const minTau = Math.max(2, Math.floor(sampleRate / 2100))
+  const halfSize = Math.floor(size / 2)
+  const maxTau = Math.min(halfSize - 1, Math.floor(sampleRate / 150))
 
-  const correlations = new Float32Array(maxLag + 1)
-  let bestLag = -1
-  let bestCorr = 0
-
-  for (let lag = minLag; lag <= maxLag; lag += 1) {
-    let cross = 0
-    let energyA = 0
-    let energyB = 0
-    for (let i = 0; i < size - lag; i += 1) {
-      const a = buffer[i]
-      const b = buffer[i + lag]
-      cross += a * b
-      energyA += a * a
-      energyB += b * b
-    }
-    const denom = Math.sqrt(energyA * energyB)
-    const corr = denom > 0 ? cross / denom : 0
-    correlations[lag] = corr
+  if (maxTau <= minTau) {
+    return { frequency: null, clarity: 0, rms }
   }
 
-  // Find the first strong local peak above threshold to avoid octave errors
-  const threshold = 0.82
-  let inPeak = false
-  for (let lag = minLag + 1; lag < maxLag; lag += 1) {
-    const c = correlations[lag]
-    if (c > threshold) {
-      inPeak = true
-      if (c > bestCorr) {
-        bestCorr = c
-        bestLag = lag
+  const yinBuffer = new Float32Array(maxTau + 1)
+
+  // Step 1: Squared difference function
+  for (let tau = 1; tau <= maxTau; tau += 1) {
+    let sum = 0
+    for (let i = 0; i < halfSize; i += 1) {
+      const diff = buffer[i] - buffer[i + tau]
+      sum += diff * diff
+    }
+    yinBuffer[tau] = sum
+  }
+
+  // Step 2: Cumulative mean normalized difference function (CMNDF)
+  yinBuffer[0] = 1
+  let runningSum = 0
+  for (let tau = 1; tau <= maxTau; tau += 1) {
+    runningSum += yinBuffer[tau]
+    yinBuffer[tau] = runningSum > 0 ? (yinBuffer[tau] * tau) / runningSum : 1
+  }
+
+  // Step 3: Absolute threshold — pick first dip below 0.16 (or fallback 0.28)
+  const primaryThreshold = 0.16
+  let tauEstimate = -1
+
+  for (let tau = minTau; tau < maxTau; tau += 1) {
+    if (yinBuffer[tau] < primaryThreshold) {
+      while (tau + 1 < maxTau && yinBuffer[tau + 1] < yinBuffer[tau]) {
+        tau += 1
       }
-    } else if (inPeak) {
+      tauEstimate = tau
       break
     }
   }
 
-  // Fallback to global best if nothing crossed 0.82
-  if (bestLag === -1) {
-    for (let lag = minLag; lag <= maxLag; lag += 1) {
-      if (correlations[lag] > bestCorr) {
-        bestCorr = correlations[lag]
-        bestLag = lag
+  // Fallback to global minimum in range if breathy note didn't cross 0.16
+  if (tauEstimate === -1) {
+    let minVal = 0.28
+    for (let tau = minTau; tau < maxTau; tau += 1) {
+      if (yinBuffer[tau] < minVal) {
+        minVal = yinBuffer[tau]
+        tauEstimate = tau
       }
     }
   }
 
-  if (bestLag <= 0 || bestCorr < 0.65) {
-    return { frequency: null, clarity: bestCorr, rms }
+  if (tauEstimate === -1) {
+    return { frequency: null, clarity: 0, rms }
   }
 
-  // Parabolic interpolation around bestLag for sub-sample accuracy
-  const prev = correlations[bestLag - 1] ?? correlations[bestLag]
-  const curr = correlations[bestLag]
-  const next = correlations[bestLag + 1] ?? correlations[bestLag]
-  const denom = 2 * (prev - 2 * curr + next)
-  const shift = denom !== 0 ? (prev - next) / denom : 0
-  const refinedLag = bestLag + Math.max(-0.5, Math.min(0.5, shift))
+  // Step 4: Parabolic interpolation for sub-sample precision
+  const s0 = yinBuffer[tauEstimate - 1] ?? yinBuffer[tauEstimate]
+  const s1 = yinBuffer[tauEstimate]
+  const s2 = yinBuffer[tauEstimate + 1] ?? yinBuffer[tauEstimate]
+  const denom = 2 * (s0 - 2 * s1 + s2)
+  const shift = denom !== 0 ? (s0 - s2) / denom : 0
+  const betterTau = tauEstimate + Math.max(-0.5, Math.min(0.5, shift))
+
+  const clarity = Math.max(0, Math.min(1, 1 - s1))
 
   return {
-    frequency: sampleRate / refinedLag,
-    clarity: Math.min(1, bestCorr),
+    frequency: sampleRate / betterTau,
+    clarity,
     rms,
   }
 }
@@ -123,7 +137,6 @@ export function detectPitch(buffer, sampleRate) {
 export function mapFrequencyToSwara(frequency, saHz = 523.25) {
   if (!frequency || !saHz) return null
 
-  // Fold extreme octaves gently into the playable 3-octave range
   let semitonesFromSa = 12 * Math.log2(frequency / saHz)
   while (semitonesFromSa < -7) semitonesFromSa += 12
   while (semitonesFromSa > 26) semitonesFromSa -= 12
@@ -141,10 +154,10 @@ export function mapFrequencyToSwara(frequency, saHz = 523.25) {
 
   const cents = Math.round(minDiff * 100)
   let pitchLabel = 'Perfect'
-  if (cents > 35) pitchLabel = 'Too Sharp'
-  else if (cents > 18) pitchLabel = 'Slightly Sharp'
-  else if (cents < -35) pitchLabel = 'Too Flat'
-  else if (cents < -18) pitchLabel = 'Slightly Flat'
+  if (cents > 38) pitchLabel = 'Too Sharp'
+  else if (cents > 20) pitchLabel = 'Slightly Sharp'
+  else if (cents < -38) pitchLabel = 'Too Flat'
+  else if (cents < -20) pitchLabel = 'Slightly Flat'
 
   return {
     swara: closest.name,

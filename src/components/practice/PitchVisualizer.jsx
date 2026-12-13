@@ -6,12 +6,12 @@ import { motion, useSpring, useTransform, AnimatePresence } from 'framer-motion'
    Drives all visual + coaching outputs from a single source.
 ───────────────────────────────────────────────────────────── */
 const PITCH_MAP = {
-  'Perfect':        { cents:   0, color: '#2E7D32', coachLine: 'Perfect pitch — hold steady',         centsLabel: '± 0¢' },
-  'Slightly Sharp': { cents:  22, color: '#C8A951', coachLine: 'Sharp by 22¢ — ease air pressure',    centsLabel: '+22¢' },
-  'Too Sharp':      { cents:  46, color: '#C0724A', coachLine: 'Sharp by 46¢ — reduce pressure now',  centsLabel: '+46¢' },
-  'Slightly Flat':  { cents: -22, color: '#C8A951', coachLine: 'Flat by 22¢ — increase air column',   centsLabel: '−22¢' },
-  'Too Flat':       { cents: -46, color: '#C0724A', coachLine: 'Flat by 46¢ — push more air through', centsLabel: '−46¢' },
-  '-':              { cents:   0, color: 'rgba(30,77,61,0.22)', coachLine: 'Begin playing to see pitch', centsLabel: '—' },
+  'Perfect':        { cents:   0, color: '#2E7D32', coachLine: 'Perfect! Keep steady',         centsLabel: 'In Tune' },
+  'Slightly Sharp': { cents:  22, color: '#C8A951', coachLine: 'A bit high — blow softer',     centsLabel: 'Slightly High' },
+  'Too Sharp':      { cents:  46, color: '#C0724A', coachLine: 'Too high — blow much softer',  centsLabel: 'Too High' },
+  'Slightly Flat':  { cents: -22, color: '#C8A951', coachLine: 'A bit low — blow stronger',    centsLabel: 'Slightly Low' },
+  'Too Flat':       { cents: -46, color: '#C0724A', coachLine: 'Too low — blow much stronger', centsLabel: 'Too Low' },
+  '-':              { cents:   0, color: 'rgba(30,77,61,0.22)', coachLine: 'Play a note to begin', centsLabel: 'Listening' },
 }
 
 /* ── Tuner geometry helpers ─────────────────────────────── */
@@ -85,9 +85,8 @@ function TunerDial({ springAngle, isPerfect }) {
             cy={angleToPt(0).y}
             r="6"
             fill="rgba(46,125,50,0.18)"
-            filter="url(#glow)"
             initial={{ opacity: 0, r: 4 }}
-            animate={{ opacity: [0.4, 0.85, 0.4], r: [6, 9, 6] }}
+            animate={{ opacity: [0.35, 0.75, 0.35], r: [6, 8.5, 6] }}
             exit={{ opacity: 0 }}
             transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
           />
@@ -201,17 +200,17 @@ export default function PitchVisualizer({ pitchLabel = '-' }) {
       </div>
 
       {/* ── Dial ──────────────────────────────── */}
-      <div className="flex-1 flex items-end justify-center">
-        <div className="w-full max-w-[160px]">
+      <div className="flex-1 flex items-center justify-center min-h-0">
+        <div className="w-full max-w-[136px]">
           <TunerDial springAngle={springAngle} isPerfect={isPerfect} />
         </div>
       </div>
 
       {/* ── Edge labels ──────────────────────── */}
       <div className="flex justify-between mt-0.5 px-1">
-        <span className="font-inter text-[9px] font-medium text-forest/30 uppercase tracking-widest">Flat</span>
-        <span className="font-inter text-[9px] font-medium text-bamboo/50 uppercase tracking-widest">Center</span>
-        <span className="font-inter text-[9px] font-medium text-forest/30 uppercase tracking-widest">Sharp</span>
+        <span className="font-inter text-[9px] font-medium text-forest/35 uppercase tracking-widest">Low</span>
+        <span className="font-inter text-[9px] font-medium text-bamboo/60 uppercase tracking-widest">In Tune</span>
+        <span className="font-inter text-[9px] font-medium text-forest/35 uppercase tracking-widest">High</span>
       </div>
 
       {/* ── Coaching line ─────────────────────── */}
@@ -221,9 +220,9 @@ export default function PitchVisualizer({ pitchLabel = '-' }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.35, ease: 'easeInOut' }}
-          className="mt-2 font-inter text-[11px] text-center leading-snug"
-          style={{ color: isWaiting ? 'rgba(30,77,61,0.3)' : state.color }}
+          transition={{ duration: 0.25, ease: 'easeInOut' }}
+          className="mt-1 font-inter text-[11px] font-medium text-center leading-tight"
+          style={{ color: isWaiting ? 'rgba(30,77,61,0.35)' : state.color }}
         >
           {state.coachLine}
         </motion.p>

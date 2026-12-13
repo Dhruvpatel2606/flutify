@@ -58,15 +58,14 @@ function HoldRing({ pct, color, isPerfect }) {
         <motion.circle
           cx="30" cy="30" r={R}
           fill="none"
-          stroke="rgba(46,125,50,0.25)"
-          strokeWidth="8"
+          stroke="rgba(46,125,50,0.22)"
+          strokeWidth="7"
           strokeLinecap="round"
           strokeDasharray={CIRC}
           strokeDashoffset={0}
-          animate={{ opacity: [0.3, 0.7, 0.3] }}
+          animate={{ opacity: [0.25, 0.6, 0.25] }}
           transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
           transform="rotate(-90 30 30)"
-          style={{ filter: 'blur(2px)' }}
         />
       )}
       {/* Center pct label */}

@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import PitchVisualizer from './PitchVisualizer'
 import PitchStabilityTrail from './PitchStabilityTrail'
 import LongNoteBar from './LongNoteBar'
@@ -11,10 +12,10 @@ import LongNoteBar from './LongNoteBar'
  *
  * Visual hierarchy: Pitch Tuner → Trail → Note Hold (left to right)
  */
-export default function AnalysisStrip({ pitch = '-', isPlaying = true }) {
+function AnalysisStrip({ pitch = '-', isPlaying = true }) {
   return (
     <div
-      className="flex-shrink-0 border-t border-forest/8 bg-ivory/70 backdrop-blur-lg overflow-x-auto no-scrollbar"
+      className="flex-shrink-0 border-t border-forest/8 bg-ivory/95 overflow-x-auto no-scrollbar"
       style={{ height: 168 }}
     >
       <div className="flex h-full min-w-[700px] xl:min-w-0">
@@ -44,3 +45,5 @@ export default function AnalysisStrip({ pitch = '-', isPlaying = true }) {
     </div>
   )
 }
+
+export default memo(AnalysisStrip)

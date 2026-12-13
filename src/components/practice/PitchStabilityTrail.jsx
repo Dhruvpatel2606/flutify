@@ -54,12 +54,13 @@ export default function PitchStabilityTrail({ pitchLabel = '-' }) {
       historyRef.current.push({ cents: targetCents + wobble, t: Date.now() })
       if (historyRef.current.length > MAX_HISTORY) historyRef.current.shift()
 
-      // Compute std dev of last 20 samples for stability
+      // Compute std dev of last 20 samples for stability (only update state if label changed)
       const recent = historyRef.current.slice(-20).map(p => p.cents)
       if (recent.length > 2) {
         const avg = recent.reduce((a, b) => a + b, 0) / recent.length
         const variance = recent.reduce((s, v) => s + (v - avg) ** 2, 0) / recent.length
-        setStability(stabilityLabel(Math.sqrt(variance)))
+        const next = stabilityLabel(Math.sqrt(variance))
+        setStability((prev) => (prev.text === next.text ? prev : next))
       }
     }, TICK_MS)
 

@@ -1,7 +1,13 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { detectPitch, mapFrequencyToSwara } from '../lib/pitchDetection'
 
-export function usePitchDetector({ saHz = 523.25 } = {}) {
+function median3(a, b, c) {
+  if ((a <= b && b <= c) || (c <= b && b <= a)) return b
+  if ((b <= a && a <= c) || (c <= a && a <= b)) return a
+  return c
+}
+
+export function usePitchDetector({ saHz = 523.25, fastMode = false } = {}) {
   const [isListening, setIsListening] = useState(false)
   const [micError, setMicError] = useState('')
   const [reading, setReading] = useState({
@@ -18,12 +24,18 @@ export function usePitchDetector({ saHz = 523.25 } = {}) {
   const analyserRef = useRef(null)
   const rafRef = useRef(null)
   const lastUpdateRef = useRef(0)
+  const freqHistoryRef = useRef([])
   const smoothFreqRef = useRef(null)
   const saHzRef = useRef(saHz)
+  const fastModeRef = useRef(fastMode)
 
   useEffect(() => {
     saHzRef.current = saHz
   }, [saHz])
+
+  useEffect(() => {
+    fastModeRef.current = fastMode
+  }, [fastMode])
 
   const stopMic = useCallback(() => {
     if (rafRef.current) {
@@ -39,6 +51,7 @@ export function usePitchDetector({ saHz = 523.25 } = {}) {
       audioCtxRef.current = null
     }
     analyserRef.current = null
+    freqHistoryRef.current = []
     smoothFreqRef.current = null
     setIsListening(false)
   }, [])
@@ -66,7 +79,7 @@ export function usePitchDetector({ saHz = 523.25 } = {}) {
 
       const source = audioCtx.createMediaStreamSource(stream)
       const analyser = audioCtx.createAnalyser()
-      analyser.fftSize = 2048
+      analyser.fftSize = 4096
       source.connect(analyser)
 
       streamRef.current = stream
@@ -79,30 +92,39 @@ export function usePitchDetector({ saHz = 523.25 } = {}) {
       const loop = (now) => {
         if (!analyserRef.current || !audioCtxRef.current) return
 
-        analyserRef.current.getFloatTimeDomainData(buffer)
-        const { frequency, clarity, rms } = detectPitch(buffer, audioCtxRef.current.sampleRate)
-
-        if (now - lastUpdateRef.current >= 75) {
+        const intervalMs = fastModeRef.current ? 25 : 55
+        if (now - lastUpdateRef.current >= intervalMs) {
           lastUpdateRef.current = now
+          analyserRef.current.getFloatTimeDomainData(buffer)
+          const { frequency, clarity, rms } = detectPitch(buffer, audioCtxRef.current.sampleRate)
 
           if (frequency) {
-            // Smooth frequency slightly to avoid jitter
-            const prev = smoothFreqRef.current
-            const smoothed = prev && Math.abs(frequency - prev) / prev < 0.15
-              ? prev * 0.55 + frequency * 0.45
-              : frequency
-            smoothFreqRef.current = smoothed
+            let finalFreq = frequency
+            if (!fastModeRef.current) {
+              // 3-sample median filter rejects single-frame octave jumps in normal mode
+              const hist = freqHistoryRef.current
+              hist.push(frequency)
+              if (hist.length > 3) hist.shift()
 
-            const mapped = mapFrequencyToSwara(smoothed, saHzRef.current)
+              const med = hist.length === 3 ? median3(hist[0], hist[1], hist[2]) : frequency
+              const prev = smoothFreqRef.current
+              finalFreq =
+                prev && Math.abs(med - prev) / prev < 0.12
+                  ? prev * 0.5 + med * 0.5
+                  : med
+            }
+            smoothFreqRef.current = finalFreq
+
+            const mapped = mapFrequencyToSwara(finalFreq, saHzRef.current)
             const breath =
-              clarity >= 0.9 && rms >= 0.03
+              clarity >= 0.9 && rms >= 0.025
                 ? 'Excellent'
                 : clarity >= 0.78
                   ? 'Stable'
                   : 'Unstable'
 
             setReading({
-              frequency: Math.round(smoothed),
+              frequency: Math.round(finalFreq),
               swara: mapped?.swara ?? '...',
               cents: mapped?.cents ?? 0,
               pitchLabel: mapped?.pitchLabel ?? '-',
@@ -110,14 +132,19 @@ export function usePitchDetector({ saHz = 523.25 } = {}) {
               breath,
             })
           } else {
+            freqHistoryRef.current = []
             smoothFreqRef.current = null
-            setReading((prev) => ({
-              ...prev,
-              frequency: null,
-              pitchLabel: '-',
-              confidence: 0,
-              breath: rms > 0.008 ? 'Soft' : '-',
-            }))
+            setReading((prev) =>
+              prev.frequency === null && prev.pitchLabel === '-'
+                ? prev
+                : {
+                    ...prev,
+                    frequency: null,
+                    pitchLabel: '-',
+                    confidence: 0,
+                    breath: rms > 0.007 ? 'Soft' : '-',
+                  },
+            )
           }
         }
 

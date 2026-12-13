@@ -1,6 +1,6 @@
 
 import { Link, useNavigate } from 'react-router-dom'
-import { Music2, Search, Bell, ChevronDown, Flame, ArrowLeft, LogOut } from 'lucide-react'
+import { Music2, ChevronDown, Flame, ArrowLeft, LogOut } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
 export default function PracticeNav({ activeLabel = 'Practice Session' }) {
@@ -15,7 +15,7 @@ export default function PracticeNav({ activeLabel = 'Practice Session' }) {
     .join('')
 
   return (
-    <header className="flex-shrink-0 h-[60px] flex items-center justify-between px-6 border-b border-forest/8 bg-ivory/92 backdrop-blur-xl z-30">
+    <header className="flex-shrink-0 h-[60px] flex items-center justify-between px-6 border-b border-forest/8 bg-ivory/96 z-30">
       {/* Left */}
       <div className="flex items-center gap-4">
         <button
@@ -54,22 +54,11 @@ export default function PracticeNav({ activeLabel = 'Practice Session' }) {
 
       {/* Right */}
       <div className="flex items-center gap-2">
-        {/* Search */}
-        <button id="practice-search" className="w-8 h-8 flex items-center justify-center rounded-full text-forest/40 hover:text-forest hover:bg-forest/6 transition-all">
-          <Search className="w-[14px] h-[14px]" />
-        </button>
-
         {/* Streak */}
         <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-forest/6 border border-forest/10">
           <Flame className="w-3 h-3 text-gold" />
           <span className="font-inter text-xs-plus font-semibold text-forest">12</span>
         </div>
-
-        {/* Bell */}
-        <button id="practice-bell" className="relative w-8 h-8 flex items-center justify-center rounded-full text-forest/40 hover:text-forest hover:bg-forest/6 transition-all">
-          <Bell className="w-[14px] h-[14px]" />
-          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-gold" />
-        </button>
 
         {/* Avatar / Auth */}
         {isAuthenticated ? (

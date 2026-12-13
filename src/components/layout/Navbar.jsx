@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, Music2, ChevronRight, Menu, X, Bell, Flame, LogOut } from 'lucide-react'
+import { Music2, ChevronRight, Menu, X, Flame, LogOut } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
 const navLinks = [
@@ -28,9 +28,9 @@ export default function Navbar() {
         initial={{ y: -16, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.55, ease: [0.4, 0, 0.2, 1] }}
-        className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
+        className={`fixed top-0 inset-x-0 z-50 transition-colors duration-150 ${
           scrolled
-            ? 'bg-ivory/88 backdrop-blur-xl border-b border-forest/6'
+            ? 'bg-ivory/95 border-b border-forest/8 shadow-sm'
             : 'bg-transparent'
         }`}
       >
@@ -76,17 +76,6 @@ export default function Navbar() {
                 <Flame className="w-3.5 h-3.5 text-gold" />
                 <span className="font-inter text-xs font-semibold text-forest">12 day streak</span>
               </div>
-              
-              {/* Search */}
-              <button id="nav-search" aria-label="Search" className="w-9 h-9 flex items-center justify-center rounded-full text-forest/50 hover:text-forest hover:bg-forest/6 transition-all duration-200">
-                <Search className="w-[15px] h-[15px]" />
-              </button>
-
-              {/* Bell */}
-              <button id="nav-bell" aria-label="Notifications" className="relative w-9 h-9 flex items-center justify-center rounded-full text-forest/50 hover:text-forest hover:bg-forest/6 transition-all duration-200">
-                <Bell className="w-[15px] h-[15px]" />
-                <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-gold" />
-              </button>
 
               {/* Divider */}
               <div className="w-px h-5 bg-forest/12 mx-1" />

@@ -1,46 +1,49 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 
 import PracticeTopBar from '../components/practice/PracticeTopBar'
 import LiveAIPanel from '../components/practice/LiveAIPanel'
 import PracticeStatsBar from '../components/practice/PracticeStatsBar'
 import NotationEngine from '../components/practice/NotationEngine'
+import BreathHoldRing from '../components/practice/BreathHoldRing'
 import AnalysisStrip from '../components/practice/AnalysisStrip'
 import CompletionModal from '../components/practice/CompletionModal'
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { usePracticeEngine } from '../hooks/usePracticeEngine'
 import { usePitchDetector } from '../hooks/usePitchDetector'
 import { BANSURI_SCALES } from '../lib/pitchDetection'
+import { buildAIReport } from '../lib/aiAnalysis'
 import { EXERCISES } from '../data'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+function chunkNotes(notes, size) {
+  if (size <= 1) return notes
+  const groups = []
+  for (let i = 0; i < notes.length; i += size) {
+    groups.push(notes.slice(i, i + size))
+  }
+  return groups
+}
+
 function normalizeBackendExercise(ex) {
   if (!ex) return null
-  const notes = Array.isArray(ex.notes)
+  const rawNotes = Array.isArray(ex.notes)
     ? ex.notes
     : Array.isArray(ex.notesSequence)
       ? ex.notesSequence
       : EXERCISES.basicNotes[0].notes
-  return { ...ex, notes }
-}
 
-const MOCK_SCENARIOS = [
-  { detected: 'Sa',  pitch: 'Perfect',        timing: 'Excellent', breath: 'Stable',    msg: '✅ Perfect! Great start.',                              type: 'positive', advance: true  },
-  { detected: 'Re',  pitch: 'Slightly Sharp',  timing: 'Excellent', breath: 'Stable',    msg: 'Slightly sharp on Re — ease air pressure a little.',   type: 'warning',  advance: true  },
-  { detected: 'Ga',  pitch: 'Perfect',         timing: 'Excellent', breath: 'Excellent', msg: '✅ Perfect pitch on Ga.',                               type: 'positive', advance: true  },
-  { detected: 'Re',  pitch: 'Slightly Flat',   timing: 'Too Fast',  breath: 'Unstable',  msg: 'Slightly flat on Ma — blow a little stronger.',        type: 'warning',  advance: false },
-  { detected: 'Ma',  pitch: 'Perfect',         timing: 'Excellent', breath: 'Excellent', msg: '✅ Nice recovery! Hold that air column.',               type: 'positive', advance: true  },
-  { detected: 'Pa',  pitch: 'Too Sharp',       timing: 'Excellent', breath: 'Stable',    msg: 'Too sharp — reduce air pressure significantly.',        type: 'warning',  advance: false },
-  { detected: 'Pa',  pitch: 'Slightly Sharp',  timing: 'Excellent', breath: 'Stable',    msg: 'Getting closer — ease up just a little more.',          type: 'warning',  advance: false },
-  { detected: 'Pa',  pitch: 'Perfect',         timing: 'Excellent', breath: 'Stable',    msg: '✅ There it is — perfect Pa!',                          type: 'positive', advance: true  },
-  { detected: 'Dha', pitch: 'Too Flat',        timing: 'Excellent', breath: 'Unstable',  msg: 'Dha is too flat — push more air through.',             type: 'warning',  advance: false },
-  { detected: 'Dha', pitch: 'Slightly Flat',   timing: 'Excellent', breath: 'Stable',    msg: 'Almost — just a touch more pressure on Dha.',           type: 'warning',  advance: false },
-  { detected: 'Dha', pitch: 'Perfect',         timing: 'Excellent', breath: 'Stable',    msg: '✅ Perfect Dha!',                                       type: 'positive', advance: true  },
-  { detected: 'Ni',  pitch: 'Perfect',         timing: 'Excellent', breath: 'Excellent', msg: '✅ Outstanding control.',                                type: 'positive', advance: true  },
-  { detected: "Sa'", pitch: 'Perfect',         timing: 'Excellent', breath: 'Excellent', msg: '✅ Beautiful finish! High Sa was flawless.',             type: 'positive', advance: true  },
-]
+  const title = (ex.title || '').toLowerCase()
+  let groupSize = 1
+  if (title.includes('double') || title.includes('jod')) groupSize = 2
+  else if (title.includes('triple') || title.includes('tigun') || title.includes('alankar')) groupSize = 3
+
+  const alreadyGrouped = rawNotes.some((n) => Array.isArray(n))
+  const notes = alreadyGrouped ? rawNotes : chunkNotes(rawNotes, groupSize)
+  return { ...ex, notes, groupSize }
+}
 
 export default function PracticeSession() {
   const navigate = useNavigate()
@@ -52,11 +55,51 @@ export default function PracticeSession() {
 
   const initialExercise = normalizeBackendExercise(location.state?.exercise) || EXERCISES.basicNotes[0]
   const engine = usePracticeEngine(initialExercise)
-  const [scaleId, setScaleId] = useState('C')
+  const [subNoteIdx, setSubNoteIdx] = useState(0)
+  const [scaleId, setScaleId] = useState(() => localStorage.getItem('flutify_scale_id') || 'C')
+  const [customSaHz, setCustomSaHz] = useState(() => {
+    const saved = localStorage.getItem('flutify_custom_sa_hz')
+    const num = saved ? Number(saved) : null
+    return Number.isFinite(num) && num > 0 ? num : null
+  })
   const selectedScale = BANSURI_SCALES.find((s) => s.id === scaleId) || BANSURI_SCALES[0]
-  const mic = usePitchDetector({ saHz: selectedScale.saHz })
-  const holdStartRef = useRef(null)
+  const activeSaHz = customSaHz || selectedScale.saHz
+  const isCombinedExercise = (engine.currentExercise?.groupSize ?? 1) > 1
+  const mic = usePitchDetector({ saHz: activeSaHz, fastMode: isCombinedExercise })
+  const holdMsRef = useRef(0)
+  const wrongMsRef = useRef(0)
+  const silenceMsRef = useRef(0)
+  const attemptsOnNoteRef = useRef(0)
+  const transitionUntilRef = useRef(0)
+  const lastFrameAtRef = useRef(0)
   const lastFeedbackAtRef = useRef(0)
+  const noteLogsRef = useRef({})
+  const breathStatsRef = useRef({
+    inTuneMs: 0,
+    offPitchMs: 0,
+    wrongNoteMs: 0,
+    attempts: [],
+  })
+  const [breathUi, setBreathUi] = useState({ heldSec: 0, isHolding: false })
+  const [tryAgainAlert, setTryAgainAlert] = useState(null)
+
+  const recordNoteEvent = (idx, note, { issue = null, cents = 0, breath = 'Stable', attempt = false }) => {
+    if (idx === undefined || idx === null) return
+    if (!noteLogsRef.current[idx]) {
+      noteLogsRef.current[idx] = {
+        note,
+        attempts: 0,
+        issues: [],
+        centsSamples: [],
+        breathSamples: [],
+      }
+    }
+    const entry = noteLogsRef.current[idx]
+    if (attempt) entry.attempts += 1
+    if (issue) entry.issues.push(issue)
+    if (Number.isFinite(cents)) entry.centsSamples.push(cents)
+    if (breath && breath !== '-') entry.breathSamples.push(breath)
+  }
 
   // Load exercise from backend if ?exerciseId=<uuid> is present
   useEffect(() => {
@@ -93,9 +136,8 @@ export default function PracticeSession() {
   }, [isAuthenticated, engine.currentExercise?.id])
   
   // AI State
-  const [scenarioIdx, setScenarioIdx] = useState(0)
   const [liveData, setLiveData] = useState({
-    detected: '...', pitch: '-', timing: '-', breath: '-', msg: 'Play to begin...', type: 'info', confidence: 0
+    detected: '...', pitch: '-', timing: '-', breath: '-', msg: 'Click "Use Mic" to begin...', type: 'info', confidence: 0
   })
 
   // Stats State
@@ -108,6 +150,31 @@ export default function PracticeSession() {
     setStats(prev => ({ ...prev, time: engine.formattedTime }))
   }, [engine.formattedTime])
 
+  const aiReport = useMemo(() => {
+    if (!engine.isFinished) return null
+    const displayNotes = engine.notes.map((n) => (Array.isArray(n) ? n.join(' ') : n))
+    const base = buildAIReport({
+      notes: displayNotes,
+      noteLogs: noteLogsRef.current,
+      stats,
+      formattedTime: engine.formattedTime,
+      exercise: engine.currentExercise,
+    })
+
+    if (engine.currentExercise?.holdTargetSeconds) {
+      const bs = breathStatsRef.current
+      base.breathSummary = {
+        targetSeconds: engine.currentExercise.holdTargetSeconds,
+        inTuneSec: Number((bs.inTuneMs / 1000).toFixed(1)),
+        offPitchSec: Number((bs.offPitchMs / 1000).toFixed(1)),
+        wrongNoteSec: Number((bs.wrongNoteMs / 1000).toFixed(1)),
+        attempts: bs.attempts,
+      }
+    }
+
+    return base
+  }, [engine.isFinished, engine.notes, engine.formattedTime, engine.currentExercise, stats])
+
   // Submit completed session to backend when finished
   useEffect(() => {
     if (!engine.isFinished || completedSentRef.current || !sessionIdRef.current) return
@@ -116,90 +183,306 @@ export default function PracticeSession() {
     api.completeSession(sessionIdRef.current, {
       durationSeconds: engine.elapsedSeconds,
       accuracy: stats.accuracy,
-      score: Math.round(stats.accuracy * 10),
+      score: Math.round((aiReport?.overallScore ?? stats.accuracy) * 10),
+      feedback: aiReport ?? undefined,
     }).catch(() => {})
-  }, [engine.isFinished, engine.elapsedSeconds, stats.accuracy])
+  }, [engine.isFinished, engine.elapsedSeconds, stats.accuracy, aiReport])
 
   // Live Mic Pitch Detection Loop
   useEffect(() => {
     if (!mic.isListening || engine.isPaused || engine.isFinished || !engine.currentExercise) return
 
-    const expected = engine.currentNote
-    if (!expected) {
+    const currentItem = engine.currentNote
+    if (!currentItem) {
       engine.finish()
       return
     }
 
-    if (!mic.frequency) {
-      holdStartRef.current = null
-      setLiveData((prev) => ({
-        ...prev,
-        detected: '...',
-        pitch: '-',
-        timing: 'Live',
-        breath: mic.breath,
-        confidence: 0,
-        msg: `Play ${expected} into your mic...`,
-        type: 'info',
-      }))
+    const group = Array.isArray(currentItem) ? currentItem : [currentItem]
+    const expected = group[Math.min(subNoteIdx, group.length - 1)]
+    const groupLabel = group.join(' ')
+    const isBreathMode = Boolean(engine.currentExercise.holdTargetSeconds)
+    const holdTargetMs = isBreathMode
+      ? engine.currentExercise.holdTargetSeconds * 1000
+      : group.length > 1
+        ? 75
+        : 240
+
+    const now = Date.now()
+    const dt = lastFrameAtRef.current ? Math.min(120, now - lastFrameAtRef.current) : 55
+    lastFrameAtRef.current = now
+
+    // Transition gap after completing or skipping a note so lingering breath isn't penalized
+    if (now < transitionUntilRef.current) {
+      holdMsRef.current = 0
+      wrongMsRef.current = 0
+      silenceMsRef.current = 0
+      if (isBreathMode) {
+        setBreathUi((prev) => (prev.heldSec === 0 && !prev.isHolding ? prev : { heldSec: 0, isHolding: false }))
+      }
+      const gapMsg = `Get ready for ${expected}...`
+      setLiveData((prev) =>
+        prev.msg === gapMsg && prev.type === 'info'
+          ? prev
+          : {
+              ...prev,
+              detected: '...',
+              pitch: '-',
+              timing: 'Get Ready',
+              breath: mic.breath,
+              confidence: 0,
+              msg: gapMsg,
+              type: 'info',
+            },
+      )
       return
     }
 
+    if (!mic.frequency) {
+      if (isBreathMode) {
+        silenceMsRef.current += dt
+        if (holdMsRef.current >= 800 && silenceMsRef.current >= 350) {
+          const stoppedAt = Number((holdMsRef.current / 1000).toFixed(1))
+          attemptsOnNoteRef.current += 1
+          breathStatsRef.current.attempts.push({
+            attempt: breathStatsRef.current.attempts.length + 1,
+            note: expected,
+            stoppedAtSec: stoppedAt,
+            reason: 'Breath stopped',
+            completed: false,
+          })
+          recordNoteEvent(engine.currentNoteIndex, groupLabel, {
+            issue: `Stopped at ${stoppedAt}s`,
+            breath: 'Unstable',
+            attempt: true,
+          })
+          setTryAgainAlert({
+            id: now,
+            message: `Stopped at ${stoppedAt}s on ${expected} — keep blowing without stopping!`,
+          })
+          holdMsRef.current = 0
+          silenceMsRef.current = 0
+          setBreathUi({ heldSec: 0, isHolding: false })
+        } else if (holdMsRef.current < 800 && silenceMsRef.current >= 350) {
+          holdMsRef.current = 0
+          setBreathUi((prev) => (prev.heldSec === 0 && !prev.isHolding ? prev : { heldSec: 0, isHolding: false }))
+        }
+      } else {
+        holdMsRef.current = Math.max(0, holdMsRef.current - 35)
+      }
+      wrongMsRef.current = 0
+      const trialText = attemptsOnNoteRef.current > 0 ? ` (Try ${attemptsOnNoteRef.current + 1}${isBreathMode ? '' : '/3'})` : ''
+      const idleMsg = isBreathMode
+        ? `Hold ${expected} for ${engine.currentExercise.holdTargetSeconds}s${trialText}...`
+        : `Play ${expected} into your mic${trialText}...`
+      setLiveData((prev) =>
+        prev.detected === '...' && prev.pitch === '-' && prev.msg === idleMsg && prev.breath === mic.breath
+          ? prev
+          : {
+              ...prev,
+              detected: '...',
+              pitch: '-',
+              timing: isBreathMode ? '0.0s' : `Try ${attemptsOnNoteRef.current + 1}/3`,
+              breath: mic.breath,
+              confidence: 0,
+              msg: idleMsg,
+              type: 'info',
+            },
+      )
+      return
+    }
+
+    silenceMsRef.current = 0
+
+    // Start the session timer as soon as the player plays their first note
+    if (!engine.hasStarted) {
+      engine.startTimer()
+    }
+
     const isExpectedNote = mic.swara === expected
-    const isInTune = mic.pitchLabel === 'Perfect' || Math.abs(mic.cents) <= 25
+    const isInTune = mic.pitchLabel === 'Perfect' || Math.abs(mic.cents) <= 35
 
     if (isExpectedNote && isInTune) {
-      const now = Date.now()
-      if (!holdStartRef.current) {
-        holdStartRef.current = now
+      wrongMsRef.current = 0
+      holdMsRef.current += dt
+      if (isBreathMode) {
+        breathStatsRef.current.inTuneMs += dt
+        const nextSec = Number((holdMsRef.current / 1000).toFixed(1))
+        setBreathUi((prev) =>
+          prev.heldSec === nextSec && prev.isHolding ? prev : { heldSec: nextSec, isHolding: true },
+        )
+        if (holdMsRef.current >= 400) {
+          setTryAgainAlert((prev) => (prev ? null : prev))
+        }
       }
-      const heldMs = now - holdStartRef.current
 
-      setLiveData({
-        detected: mic.swara,
-        pitch: mic.pitchLabel,
-        timing: 'Live',
-        breath: mic.breath,
-        msg: heldMs >= 450 ? `✅ Perfect ${expected}!` : `Hold ${expected} steady...`,
-        type: 'positive',
-        confidence: mic.confidence,
-      })
+      const heldMs = holdMsRef.current
+      const heldSec = (heldMs / 1000).toFixed(1)
+      const targetSec = (holdTargetMs / 1000).toFixed(0)
+      const msg = isBreathMode
+        ? `Holding ${expected}: ${heldSec}s / ${targetSec}s`
+        : heldMs >= holdTargetMs
+          ? `✅ Perfect ${expected}!`
+          : `Hold ${expected} steady...`
 
-      if (heldMs >= 450) {
-        holdStartRef.current = null
-        setStats((prev) => {
-          const correct = prev.correct + 1
-          const total = correct + prev.incorrect
-          return {
-            ...prev,
-            correct,
-            accuracy: total === 0 ? 100 : Math.round((correct / total) * 100),
-            streak: prev.streak + 1,
-          }
-        })
-        engine.nextNote()
+      setLiveData((prev) =>
+        prev.detected === mic.swara && prev.pitch === mic.pitchLabel && prev.msg === msg && prev.confidence === mic.confidence
+          ? prev
+          : {
+              detected: mic.swara,
+              pitch: mic.pitchLabel,
+              timing: isBreathMode
+                ? `${heldSec}s / ${targetSec}s`
+                : `Try ${attemptsOnNoteRef.current + 1}/3`,
+              breath: mic.breath,
+              msg,
+              type: 'positive',
+              confidence: mic.confidence,
+            },
+      )
+
+      if (heldMs >= holdTargetMs) {
+        holdMsRef.current = 0
+        wrongMsRef.current = 0
+
+        if (isBreathMode) {
+          breathStatsRef.current.attempts.push({
+            attempt: breathStatsRef.current.attempts.length + 1,
+            note: expected,
+            stoppedAtSec: Number(targetSec),
+            reason: 'Completed full hold',
+            completed: true,
+          })
+          setBreathUi({ heldSec: Number(targetSec), isHolding: false })
+        }
+
+        if (subNoteIdx + 1 < group.length) {
+          // Instant transition for different notes (Sa->Re->Ga), tiny 110ms gap for repeated notes (Sa->Sa)
+          const nextSubNote = group[subNoteIdx + 1]
+          transitionUntilRef.current = nextSubNote === expected ? now + 110 : 0
+          setSubNoteIdx((s) => s + 1)
+        } else {
+          // Completed the full group (or single note)
+          attemptsOnNoteRef.current = 0
+          transitionUntilRef.current = now + (group.length > 1 ? 450 : 1100)
+          setSubNoteIdx(0)
+          recordNoteEvent(engine.currentNoteIndex, groupLabel, {
+            cents: mic.cents,
+            breath: mic.breath,
+            attempt: true,
+          })
+          setStats((prev) => {
+            const correct = prev.correct + 1
+            const total = correct + prev.incorrect
+            return {
+              ...prev,
+              correct,
+              accuracy: total === 0 ? 100 : Math.round((correct / total) * 100),
+              streak: prev.streak + 1,
+            }
+          })
+          engine.nextNote()
+        }
       }
     } else {
-      holdStartRef.current = null
-      const now = Date.now()
-      let msg = `Hearing ${mic.swara} (${mic.frequency} Hz) — aim for ${expected}.`
-      if (isExpectedNote) {
-        msg = mic.cents > 0
-          ? `Slightly sharp on ${expected} — ease air pressure.`
-          : `Slightly flat on ${expected} — blow a little stronger.`
+      wrongMsRef.current += dt
+
+      if (isBreathMode) {
+        if (!isExpectedNote) breathStatsRef.current.wrongNoteMs += dt
+        else breathStatsRef.current.offPitchMs += dt
+
+        if (holdMsRef.current >= 800 && wrongMsRef.current >= 350) {
+          const stoppedAt = Number((holdMsRef.current / 1000).toFixed(1))
+          const reason = !isExpectedNote
+            ? `Switched to ${mic.swara}`
+            : mic.cents > 0
+              ? 'Pitch went too high'
+              : 'Pitch went too low'
+          attemptsOnNoteRef.current += 1
+          breathStatsRef.current.attempts.push({
+            attempt: breathStatsRef.current.attempts.length + 1,
+            note: expected,
+            stoppedAtSec: stoppedAt,
+            reason,
+            completed: false,
+          })
+          recordNoteEvent(engine.currentNoteIndex, groupLabel, {
+            issue: `${reason} at ${stoppedAt}s`,
+            cents: mic.cents,
+            breath: mic.breath,
+            attempt: true,
+          })
+          setTryAgainAlert({
+            id: now,
+            message: `${reason} at ${stoppedAt}s — keep ${expected} steady!`,
+          })
+          holdMsRef.current = 0
+          wrongMsRef.current = 0
+          setBreathUi({ heldSec: 0, isHolding: false })
+        } else if (holdMsRef.current < 800 && wrongMsRef.current >= 350) {
+          holdMsRef.current = 0
+          setBreathUi((prev) => (prev.heldSec === 0 && !prev.isHolding ? prev : { heldSec: 0, isHolding: false }))
+        }
+      } else {
+        holdMsRef.current = Math.max(0, holdMsRef.current - dt * 0.5)
       }
 
-      setLiveData({
-        detected: mic.swara,
-        pitch: mic.pitchLabel,
-        timing: 'Live',
-        breath: mic.breath,
-        msg,
-        type: 'warning',
-        confidence: mic.confidence,
-      })
+      const currentTry = isBreathMode ? attemptsOnNoteRef.current + 1 : Math.min(3, attemptsOnNoteRef.current + 1)
+      let msg = `Hearing ${mic.swara} — play ${expected} (Try ${currentTry}${isBreathMode ? '' : '/3'})`
+      let issueLabel = `Wrong Note (${mic.swara})`
+      if (isExpectedNote) {
+        msg = mic.cents > 0
+          ? `${expected} is slightly high — blow softer (Try ${currentTry}${isBreathMode ? '' : '/3'})`
+          : `${expected} is slightly low — blow stronger (Try ${currentTry}${isBreathMode ? '' : '/3'})`
+        issueLabel = mic.pitchLabel === 'Perfect' ? (mic.cents > 0 ? 'Slightly Sharp' : 'Slightly Flat') : mic.pitchLabel
+      }
 
-      if (now - lastFeedbackAtRef.current > 2500) {
+      setLiveData((prev) =>
+        prev.detected === mic.swara && prev.pitch === mic.pitchLabel && prev.msg === msg
+          ? prev
+          : {
+              detected: mic.swara,
+              pitch: mic.pitchLabel,
+              timing: isBreathMode ? 'Off Pitch' : `Try ${currentTry}/3`,
+              breath: mic.breath,
+              msg,
+              type: 'warning',
+              confidence: mic.confidence,
+            },
+      )
+
+      // Count 1 trial only after sustained off-pitch (>= 350ms) and cooldown (>= 1500ms)
+      if (!isBreathMode && wrongMsRef.current >= 350 && now - lastFeedbackAtRef.current > 1500) {
+        lastFeedbackAtRef.current = now
+        wrongMsRef.current = 0
+        attemptsOnNoteRef.current += 1
+
+        recordNoteEvent(engine.currentNoteIndex, groupLabel, {
+          issue: issueLabel,
+          cents: mic.cents,
+          breath: mic.breath,
+          attempt: true,
+        })
+        setStats((prev) => {
+          const incorrect = prev.incorrect + 1
+          const total = prev.correct + incorrect
+          return {
+            ...prev,
+            incorrect,
+            accuracy: total === 0 ? 100 : Math.round((prev.correct / total) * 100),
+            streak: 0,
+          }
+        })
+
+        // After 3 failed trials on this note/group, advance to the next one
+        if (attemptsOnNoteRef.current >= 3) {
+          attemptsOnNoteRef.current = 0
+          holdMsRef.current = 0
+          setSubNoteIdx(0)
+          transitionUntilRef.current = now + 1300
+          engine.nextNote()
+        }
+      } else if (isBreathMode && wrongMsRef.current >= 350 && now - lastFeedbackAtRef.current > 1500) {
         lastFeedbackAtRef.current = now
         setStats((prev) => {
           const incorrect = prev.incorrect + 1
@@ -225,70 +508,67 @@ export default function PracticeSession() {
     engine.isFinished,
     engine.currentExercise,
     engine.currentNote,
+    subNoteIdx,
     engine,
   ])
 
-  // Mock AI Loop (only runs when Live Mic is off)
+  // Idle prompt when Live Mic is off (no fake auto-play)
   useEffect(() => {
-    if (mic.isListening || engine.isPaused || engine.isFinished || !engine.currentExercise) return
-
-    const aiLoop = setInterval(() => {
-      // If we're at the end, stop checking
-      if (engine.currentNoteIndex >= engine.totalNotes) {
-        engine.finish()
-        return
-      }
-
-      // Pick scenario
-      const s = MOCK_SCENARIOS[scenarioIdx % MOCK_SCENARIOS.length]
-      
-      // Update UI with the AI detection
-      setLiveData({
-        detected: s.detected,
-        pitch: s.pitch,
-        timing: s.timing,
-        breath: s.breath,
-        msg: s.msg,
-        type: s.type,
-        confidence: Math.floor(Math.random() * 5) + 94 // 94-99%
-      })
-
-      // Update Stats
-      setStats(prev => {
-        const correct = s.advance ? prev.correct + 1 : prev.correct
-        const incorrect = !s.advance ? prev.incorrect + 1 : prev.incorrect
-        const total = correct + incorrect
-        const accuracy = total === 0 ? 100 : Math.round((correct / total) * 100)
-        const streak = s.advance ? prev.streak + 1 : 0
-        return { ...prev, correct, incorrect, accuracy, streak }
-      })
-
-      // Advance if the AI says the note was correct
-      if (s.advance) {
-        engine.nextNote()
-      }
-      
-      setScenarioIdx(idx => idx + 1)
-
-    }, 3500)
-
-    return () => clearInterval(aiLoop)
-  }, [mic.isListening, engine.isPaused, engine.isFinished, engine.currentNoteIndex, engine.totalNotes, engine.currentExercise, scenarioIdx, engine])
+    if (mic.isListening || engine.isFinished) return
+    setLiveData((prev) =>
+      prev.msg === 'Click "Use Mic" to begin...' && prev.type === 'info'
+        ? prev
+        : {
+            detected: '...',
+            pitch: '-',
+            timing: '-',
+            breath: '-',
+            msg: 'Click "Use Mic" to begin...',
+            type: 'info',
+            confidence: 0,
+          },
+    )
+  }, [mic.isListening, engine.isFinished])
 
   const handleToggleMic = async () => {
     if (mic.isListening) {
       mic.stopMic()
-      holdStartRef.current = null
+      holdMsRef.current = 0
     } else {
       await mic.startMic()
     }
   }
 
+  const handleChangeScale = (nextId) => {
+    if (nextId === 'CUSTOM') return
+    setCustomSaHz(null)
+    localStorage.removeItem('flutify_custom_sa_hz')
+    setScaleId(nextId)
+    localStorage.setItem('flutify_scale_id', nextId)
+  }
+
+  const handleCalibrateSa = () => {
+    if (mic.frequency) {
+      setCustomSaHz(mic.frequency)
+      localStorage.setItem('flutify_custom_sa_hz', String(mic.frequency))
+      holdMsRef.current = 0
+    }
+  }
+
   const handlePracticeAgain = () => { 
+    noteLogsRef.current = {}
+    breathStatsRef.current = { inTuneMs: 0, offPitchMs: 0, wrongNoteMs: 0, attempts: [] }
+    holdMsRef.current = 0
+    wrongMsRef.current = 0
+    silenceMsRef.current = 0
+    attemptsOnNoteRef.current = 0
+    transitionUntilRef.current = 0
+    setBreathUi({ heldSec: 0, isHolding: false })
+    setTryAgainAlert(null)
+    setSubNoteIdx(0)
     engine.restart()
-    setScenarioIdx(0)
     setStats({ correct: 0, incorrect: 0, accuracy: 100, streak: 0, time: "0:00" })
-    setLiveData({ detected: '...', pitch: '-', timing: '-', breath: '-', msg: 'Play to begin...', type: 'info', confidence: 0 })
+    setLiveData({ detected: '...', pitch: '-', timing: '-', breath: '-', msg: mic.isListening ? 'Play to begin...' : 'Click "Use Mic" to begin...', type: 'info', confidence: 0 })
   }
 
   if (!engine.currentExercise) return null
@@ -307,7 +587,10 @@ export default function PracticeSession() {
         isMicActive={mic.isListening}
         onToggleMic={handleToggleMic}
         scaleId={scaleId}
-        onChangeScale={setScaleId}
+        onChangeScale={handleChangeScale}
+        customSaHz={customSaHz}
+        onCalibrateSa={handleCalibrateSa}
+        canCalibrateSa={Boolean(mic.frequency)}
       />
 
       {mic.micError && (
@@ -323,10 +606,25 @@ export default function PracticeSession() {
         <div className="flex-1 flex flex-col overflow-hidden min-w-0">
           {/* Notation area — takes all remaining vertical space */}
           <div className="flex-1 relative flex items-center justify-start overflow-hidden">
-            <NotationEngine
-              notes={engine.notes}
-              currentNoteIdx={engine.currentNoteIndex}
-            />
+            {engine.currentExercise.holdTargetSeconds ? (
+              <BreathHoldRing
+                note={
+                  Array.isArray(engine.currentNote)
+                    ? engine.currentNote[0]
+                    : (engine.currentNote || 'Sa')
+                }
+                heldSeconds={breathUi.heldSec}
+                targetSeconds={engine.currentExercise.holdTargetSeconds}
+                isHolding={breathUi.isHolding}
+                tryAgainAlert={tryAgainAlert}
+              />
+            ) : (
+              <NotationEngine
+                notes={engine.notes}
+                currentNoteIdx={engine.currentNoteIndex}
+                subNoteIdx={subNoteIdx}
+              />
+            )}
           </div>
           {/* Horizontal analysis widgets below notation */}
           <AnalysisStrip
@@ -337,7 +635,11 @@ export default function PracticeSession() {
 
         {/* Right Side: Live AI Panel */}
         <LiveAIPanel
-          expectedNote={engine.currentNote || '-'}
+          expectedNote={
+            Array.isArray(engine.currentNote)
+              ? engine.currentNote[Math.min(subNoteIdx, engine.currentNote.length - 1)]
+              : (engine.currentNote || '-')
+          }
           detectedNote={liveData.detected}
           pitch={liveData.pitch}
           timing={liveData.timing}
@@ -358,7 +660,9 @@ export default function PracticeSession() {
         onNextSong={() => navigate('/practice')}
         onViewReport={() => navigate('/practice')}
         title={`${engine.currentExercise.title} Completed!`}
-        subtitle="AI Analysis Summary"
+        subtitle="AI Performance Report"
+        category={engine.currentExercise.category}
+        report={aiReport}
       />
     </div>
   )
