@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, Music2, ChevronRight, Menu, X, Bell, Flame } from 'lucide-react'
+import { Search, Music2, ChevronRight, Menu, X, Bell, Flame, LogOut } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
 
 const navLinks = [
   { label: 'Home',      href: '#home',      id: 'home' },
@@ -13,6 +14,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [active, setActive] = useState('home')
+  const { isAuthenticated, user, profile, openAuthModal, signOut } = useAuth()
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 64)
@@ -89,10 +91,30 @@ export default function Navbar() {
               {/* Divider */}
               <div className="w-px h-5 bg-forest/12 mx-1" />
 
-              {/* Login */}
-              <button id="nav-login" className="font-inter text-xs font-medium text-forest/70 hover:text-forest px-3 py-2 transition-colors duration-200">
-                Log in
-              </button>
+              {/* Login / User */}
+              {isAuthenticated ? (
+                <div className="flex items-center gap-2">
+                  <span className="font-inter text-xs font-medium text-forest px-2 py-1">
+                    {profile?.displayName || user?.email?.split('@')[0] || 'Player'}
+                  </span>
+                  <button
+                    id="nav-logout"
+                    onClick={signOut}
+                    aria-label="Log out"
+                    className="w-8 h-8 flex items-center justify-center rounded-full text-forest/50 hover:text-forest hover:bg-forest/6 transition-colors"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  id="nav-login"
+                  onClick={openAuthModal}
+                  className="font-inter text-xs font-medium text-forest/70 hover:text-forest px-3 py-2 transition-colors duration-200"
+                >
+                  Log in
+                </button>
+              )}
 
               {/* CTA */}
               <a href="#practice" id="nav-cta" className="btn-primary !py-[7px] !px-4 !text-xs">
@@ -136,7 +158,29 @@ export default function Navbar() {
                 </a>
               ))}
               <div className="flex gap-2.5 pt-3">
-                <button id="mobile-login" className="btn-ghost flex-1 justify-center !text-xs !py-2">Log in</button>
+                {isAuthenticated ? (
+                  <button
+                    id="mobile-logout"
+                    onClick={() => {
+                      setMobileOpen(false)
+                      signOut()
+                    }}
+                    className="btn-ghost flex-1 justify-center !text-xs !py-2"
+                  >
+                    Log out
+                  </button>
+                ) : (
+                  <button
+                    id="mobile-login"
+                    onClick={() => {
+                      setMobileOpen(false)
+                      openAuthModal()
+                    }}
+                    className="btn-ghost flex-1 justify-center !text-xs !py-2"
+                  >
+                    Log in
+                  </button>
+                )}
                 <a href="#practice" id="mobile-cta" className="btn-primary flex-1 justify-center !text-xs !py-2">Get started</a>
               </div>
             </div>

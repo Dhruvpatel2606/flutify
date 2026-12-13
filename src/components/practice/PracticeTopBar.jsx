@@ -1,9 +1,22 @@
-import { ArrowLeft, Pause, Play, Target, Clock } from 'lucide-react'
+import { ArrowLeft, Pause, Play, Target, Clock, Mic, MicOff } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '../ui/Button'
 import { Badge } from '../ui/Badge'
+import { BANSURI_SCALES } from '../../lib/pitchDetection'
 
-export default function PracticeTopBar({ title, currentNoteIndex, totalNotes, isPaused, onPauseToggle, time, accuracy }) {
+export default function PracticeTopBar({
+  title,
+  currentNoteIndex,
+  totalNotes,
+  isPaused,
+  onPauseToggle,
+  time,
+  accuracy,
+  isMicActive = false,
+  onToggleMic,
+  scaleId = 'C',
+  onChangeScale,
+}) {
   const progressPercent = Math.round((currentNoteIndex / totalNotes) * 100) || 0
 
   return (
@@ -68,7 +81,38 @@ export default function PracticeTopBar({ title, currentNoteIndex, totalNotes, is
       </div>
 
       {/* Right */}
-      <div>
+      <div className="flex items-center gap-2.5">
+        {isMicActive && onChangeScale && (
+          <select
+            aria-label="Bansuri Scale (Sa)"
+            value={scaleId}
+            onChange={(e) => onChangeScale(e.target.value)}
+            className="hidden sm:block rounded-lg border border-forest/15 bg-white px-2.5 py-1.5 font-inter text-xs font-medium text-forest focus:outline-none focus:border-forest"
+          >
+            {BANSURI_SCALES.map((s) => (
+              <option key={s.id} value={s.id}>
+                Sa = {s.label}
+              </option>
+            ))}
+          </select>
+        )}
+
+        {onToggleMic && (
+          <Button
+            onClick={onToggleMic}
+            variant={isMicActive ? 'primary' : 'ghost'}
+            size="sm"
+            title={isMicActive ? 'Switch to Demo mode' : 'Use real microphone'}
+          >
+            {isMicActive ? (
+              <Mic className="w-3.5 h-3.5 text-gold animate-pulse" />
+            ) : (
+              <MicOff className="w-3.5 h-3.5" />
+            )}
+            <span className="hidden sm:inline">{isMicActive ? 'Live Mic' : 'Use Mic'}</span>
+          </Button>
+        )}
+
         <Button
           onClick={onPauseToggle}
           variant={isPaused ? "primary" : "ghost"}

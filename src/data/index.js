@@ -16,3 +16,15 @@ export const getExerciseById = (id) => {
   }
   return null;
 };
+
+// Build /practice/session URL with backend exerciseId when available
+export const getPracticeSessionUrl = (backendExercises = [], matchTitle) => {
+  if (!Array.isArray(backendExercises) || backendExercises.length === 0) {
+    return '/practice/session';
+  }
+  const normalized = (matchTitle || '').toLowerCase();
+  const match =
+    backendExercises.find((ex) => ex.title?.toLowerCase() === normalized) ||
+    backendExercises.find((ex) => ex.title?.toLowerCase().includes(normalized));
+  return match?.id ? `/practice/session?exerciseId=${match.id}` : '/practice/session';
+};

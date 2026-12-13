@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
+import { getPracticeSessionUrl } from '../../data'
 
 const NOTES = {
   lower: [
@@ -16,7 +17,7 @@ const NOTES = {
   ]
 }
 
-function OctaveGroup({ title, notes, delay }) {
+function OctaveGroup({ title, notes, delay, sessionUrl }) {
   return (
       <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -29,7 +30,7 @@ function OctaveGroup({ title, notes, delay }) {
         <h3 className="font-inter text-sm font-semibold text-forest/60 uppercase tracking-[0.1em]">
           {title}
         </h3>
-        <Link to="/practice/session" className="font-inter text-xs font-medium text-gold hover:text-bamboo transition-colors">
+        <Link to={sessionUrl} className="font-inter text-xs font-medium text-gold hover:text-bamboo transition-colors">
           Practice Octave &rarr;
         </Link>
       </div>
@@ -37,7 +38,7 @@ function OctaveGroup({ title, notes, delay }) {
       <div className="flex flex-wrap gap-4">
         {notes.map((note, i) => (
           <Link
-            to="/practice/session"
+            to={sessionUrl}
             key={i}
             className="flex flex-col items-center justify-center w-20 h-24 rounded-[20px] bg-ivory border border-forest/8 hover:border-bamboo/30 hover:bg-bamboo/5 hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(46,125,50,0.12)] transition-all duration-300 group"
           >
@@ -55,7 +56,7 @@ function OctaveGroup({ title, notes, delay }) {
   )
 }
 
-export default function BasicNotes() {
+export default function BasicNotes({ exercises = [] }) {
   return (
     <section>
       <div className="mb-10">
@@ -68,9 +69,24 @@ export default function BasicNotes() {
       </div>
 
       <div className="flex flex-col gap-6">
-        <OctaveGroup title="Middle Octave (Madhya Saptak)" notes={NOTES.middle} delay={0} />
-        <OctaveGroup title="Lower Octave (Mandra Saptak)" notes={NOTES.lower} delay={0.1} />
-        <OctaveGroup title="Upper Octave (Taar Saptak)" notes={NOTES.upper} delay={0.2} />
+        <OctaveGroup
+          title="Middle Octave (Madhya Saptak)"
+          notes={NOTES.middle}
+          delay={0}
+          sessionUrl={getPracticeSessionUrl(exercises, 'Middle Octave')}
+        />
+        <OctaveGroup
+          title="Lower Octave (Mandra Saptak)"
+          notes={NOTES.lower}
+          delay={0.1}
+          sessionUrl={getPracticeSessionUrl(exercises, 'Lower Octave')}
+        />
+        <OctaveGroup
+          title="Upper Octave (Taar Saptak)"
+          notes={NOTES.upper}
+          delay={0.2}
+          sessionUrl={getPracticeSessionUrl(exercises, 'Upper Octave')}
+        />
       </div>
     </section>
   )

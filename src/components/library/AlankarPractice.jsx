@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { Lock, Play, GraduationCap } from 'lucide-react'
+import { getPracticeSessionUrl } from '../../data'
 
 const LEVELS = [
   { level: 1, title: 'Beginner Alankars', desc: 'Simple 3-4 note patterns.', locked: false, progress: 100 },
@@ -10,7 +11,7 @@ const LEVELS = [
   { level: 5, title: 'Mastery', desc: 'Virtuoso speed drills.', locked: true, progress: 0 }
 ]
 
-export default function AlankarPractice() {
+export default function AlankarPractice({ exercises = [] }) {
   return (
     <section>
       <div className="mb-10 flex items-center justify-between">
@@ -92,7 +93,11 @@ export default function AlankarPractice() {
               
               {/* Optional: Add full card link overlay if not locked */}
               {!item.locked && (
-                <Link to="/practice/session" className="absolute inset-0 z-20" aria-label={`Practice Level ${item.level}`} />
+                <Link
+                  to={getPracticeSessionUrl(exercises, item.title)}
+                  className="absolute inset-0 z-20"
+                  aria-label={`Practice Level ${item.level}`}
+                />
               )}
             </motion.div>
           ))}

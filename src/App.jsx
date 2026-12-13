@@ -1,6 +1,8 @@
 import './index.css'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
+import { AuthProvider } from './context/AuthContext'
+import AuthModal from './components/auth/AuthModal'
 import LandingPage  from './pages/LandingPage'
 import PracticeStudio from './pages/PracticeStudio'
 import PracticeSession from './pages/PracticeSession'
@@ -22,8 +24,11 @@ function AnimatedRoutes() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AnimatedRoutes />
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <AnimatedRoutes />
+        <AuthModal />
+      </BrowserRouter>
+    </AuthProvider>
   )
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 
 import PracticeTopBar from '../components/practice/PracticeTopBar'
 import LiveAIPanel from '../components/practice/LiveAIPanel'
@@ -6,9 +6,25 @@ import PracticeStatsBar from '../components/practice/PracticeStatsBar'
 import NotationEngine from '../components/practice/NotationEngine'
 import AnalysisStrip from '../components/practice/AnalysisStrip'
 import CompletionModal from '../components/practice/CompletionModal'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { usePracticeEngine } from '../hooks/usePracticeEngine'
+import { usePitchDetector } from '../hooks/usePitchDetector'
+import { BANSURI_SCALES } from '../lib/pitchDetection'
 import { EXERCISES } from '../data'
+import { api } from '../lib/api'
+import { useAuth } from '../context/AuthContext'
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function normalizeBackendExercise(ex) {
+  if (!ex) return null
+  const notes = Array.isArray(ex.notes)
+    ? ex.notes
+    : Array.isArray(ex.notesSequence)
+      ? ex.notesSequence
+      : EXERCISES.basicNotes[0].notes
+  return { ...ex, notes }
+}
 
 const MOCK_SCENARIOS = [
   { detected: 'Sa',  pitch: 'Perfect',        timing: 'Excellent', breath: 'Stable',    msg: '✅ Perfect! Great start.',                              type: 'positive', advance: true  },
@@ -28,9 +44,53 @@ const MOCK_SCENARIOS = [
 
 export default function PracticeSession() {
   const navigate = useNavigate()
-  
-  // Use the PracticeEngine with a default exercise for now
-  const engine = usePracticeEngine(EXERCISES.basicNotes[0])
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
+  const { isAuthenticated } = useAuth()
+  const sessionIdRef = useRef(null)
+  const completedSentRef = useRef(false)
+
+  const initialExercise = normalizeBackendExercise(location.state?.exercise) || EXERCISES.basicNotes[0]
+  const engine = usePracticeEngine(initialExercise)
+  const [scaleId, setScaleId] = useState('C')
+  const selectedScale = BANSURI_SCALES.find((s) => s.id === scaleId) || BANSURI_SCALES[0]
+  const mic = usePitchDetector({ saHz: selectedScale.saHz })
+  const holdStartRef = useRef(null)
+  const lastFeedbackAtRef = useRef(0)
+
+  // Load exercise from backend if ?exerciseId=<uuid> is present
+  useEffect(() => {
+    const exerciseId = searchParams.get('exerciseId')
+    if (!exerciseId || !UUID_REGEX.test(exerciseId)) return
+
+    let active = true
+    api.getExercise(exerciseId)
+      .then((res) => {
+        if (active && res.data) {
+          engine.setExercise(normalizeBackendExercise(res.data))
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      active = false
+    }
+  }, [searchParams, engine.setExercise])
+
+  // Start backend practice session when authenticated & using a backend exercise UUID
+  useEffect(() => {
+    const exerciseId = engine.currentExercise?.id
+    if (!isAuthenticated || !exerciseId || !UUID_REGEX.test(exerciseId)) return
+
+    sessionIdRef.current = null
+    completedSentRef.current = false
+
+    api.startSession(exerciseId)
+      .then((res) => {
+        sessionIdRef.current = res.data?.id ?? null
+      })
+      .catch(() => {})
+  }, [isAuthenticated, engine.currentExercise?.id])
   
   // AI State
   const [scenarioIdx, setScenarioIdx] = useState(0)
@@ -48,9 +108,129 @@ export default function PracticeSession() {
     setStats(prev => ({ ...prev, time: engine.formattedTime }))
   }, [engine.formattedTime])
 
-  // Mock AI Loop
+  // Submit completed session to backend when finished
   useEffect(() => {
-    if (engine.isPaused || engine.isFinished || !engine.currentExercise) return
+    if (!engine.isFinished || completedSentRef.current || !sessionIdRef.current) return
+    completedSentRef.current = true
+
+    api.completeSession(sessionIdRef.current, {
+      durationSeconds: engine.elapsedSeconds,
+      accuracy: stats.accuracy,
+      score: Math.round(stats.accuracy * 10),
+    }).catch(() => {})
+  }, [engine.isFinished, engine.elapsedSeconds, stats.accuracy])
+
+  // Live Mic Pitch Detection Loop
+  useEffect(() => {
+    if (!mic.isListening || engine.isPaused || engine.isFinished || !engine.currentExercise) return
+
+    const expected = engine.currentNote
+    if (!expected) {
+      engine.finish()
+      return
+    }
+
+    if (!mic.frequency) {
+      holdStartRef.current = null
+      setLiveData((prev) => ({
+        ...prev,
+        detected: '...',
+        pitch: '-',
+        timing: 'Live',
+        breath: mic.breath,
+        confidence: 0,
+        msg: `Play ${expected} into your mic...`,
+        type: 'info',
+      }))
+      return
+    }
+
+    const isExpectedNote = mic.swara === expected
+    const isInTune = mic.pitchLabel === 'Perfect' || Math.abs(mic.cents) <= 25
+
+    if (isExpectedNote && isInTune) {
+      const now = Date.now()
+      if (!holdStartRef.current) {
+        holdStartRef.current = now
+      }
+      const heldMs = now - holdStartRef.current
+
+      setLiveData({
+        detected: mic.swara,
+        pitch: mic.pitchLabel,
+        timing: 'Live',
+        breath: mic.breath,
+        msg: heldMs >= 450 ? `✅ Perfect ${expected}!` : `Hold ${expected} steady...`,
+        type: 'positive',
+        confidence: mic.confidence,
+      })
+
+      if (heldMs >= 450) {
+        holdStartRef.current = null
+        setStats((prev) => {
+          const correct = prev.correct + 1
+          const total = correct + prev.incorrect
+          return {
+            ...prev,
+            correct,
+            accuracy: total === 0 ? 100 : Math.round((correct / total) * 100),
+            streak: prev.streak + 1,
+          }
+        })
+        engine.nextNote()
+      }
+    } else {
+      holdStartRef.current = null
+      const now = Date.now()
+      let msg = `Hearing ${mic.swara} (${mic.frequency} Hz) — aim for ${expected}.`
+      if (isExpectedNote) {
+        msg = mic.cents > 0
+          ? `Slightly sharp on ${expected} — ease air pressure.`
+          : `Slightly flat on ${expected} — blow a little stronger.`
+      }
+
+      setLiveData({
+        detected: mic.swara,
+        pitch: mic.pitchLabel,
+        timing: 'Live',
+        breath: mic.breath,
+        msg,
+        type: 'warning',
+        confidence: mic.confidence,
+      })
+
+      if (now - lastFeedbackAtRef.current > 2500) {
+        lastFeedbackAtRef.current = now
+        setStats((prev) => {
+          const incorrect = prev.incorrect + 1
+          const total = prev.correct + incorrect
+          return {
+            ...prev,
+            incorrect,
+            accuracy: total === 0 ? 100 : Math.round((prev.correct / total) * 100),
+            streak: 0,
+          }
+        })
+      }
+    }
+  }, [
+    mic.isListening,
+    mic.frequency,
+    mic.swara,
+    mic.cents,
+    mic.pitchLabel,
+    mic.confidence,
+    mic.breath,
+    engine.isPaused,
+    engine.isFinished,
+    engine.currentExercise,
+    engine.currentNote,
+    engine,
+  ])
+
+  // Mock AI Loop (only runs when Live Mic is off)
+  useEffect(() => {
+    if (mic.isListening || engine.isPaused || engine.isFinished || !engine.currentExercise) return
 
     const aiLoop = setInterval(() => {
       // If we're at the end, stop checking
@@ -93,7 +273,16 @@ export default function PracticeSession() {
     }, 3500)
 
     return () => clearInterval(aiLoop)
-  }, [engine.isPaused, engine.isFinished, engine.currentNoteIndex, engine.totalNotes, engine.currentExercise, scenarioIdx, engine])
+  }, [mic.isListening, engine.isPaused, engine.isFinished, engine.currentNoteIndex, engine.totalNotes, engine.currentExercise, scenarioIdx, engine])
+
+  const handleToggleMic = async () => {
+    if (mic.isListening) {
+      mic.stopMic()
+      holdStartRef.current = null
+    } else {
+      await mic.startMic()
+    }
+  }
 
   const handlePracticeAgain = () => { 
     engine.restart()
@@ -115,7 +304,17 @@ export default function PracticeSession() {
         onPauseToggle={engine.togglePause}
         time={stats.time}
         accuracy={stats.accuracy}
+        isMicActive={mic.isListening}
+        onToggleMic={handleToggleMic}
+        scaleId={scaleId}
+        onChangeScale={setScaleId}
       />
+
+      {mic.micError && (
+        <div className="bg-red-50 border-b border-red-200 px-6 py-2 text-xs text-red-700 font-inter text-center">
+          {mic.micError}
+        </div>
+      )}
 
       {/* Main Layout */}
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">

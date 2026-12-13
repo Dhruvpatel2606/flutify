@@ -12,7 +12,17 @@ const ACHIEVEMENTS = [
   { id: 5, title: 'Rhythm Master',  icon: Trophy,      color: 'var(--color-forest, #1E4D3D)', locked: true }
 ]
 
-export default function Achievements() {
+export default function Achievements({ stats = null }) {
+  const items = stats
+    ? [
+        { id: 1, title: 'First Practice', icon: Star, color: 'var(--color-bamboo, #2E7D32)', date: 'Unlocked', locked: (stats.completedSessions ?? 0) < 1 },
+        { id: 2, title: '5 Sessions Done', icon: Flame, color: 'var(--color-gold, #C8A951)', date: 'Unlocked', locked: (stats.completedSessions ?? 0) < 5 },
+        { id: 3, title: 'Perfect Sa (85%+)', icon: CheckCircle, color: 'var(--color-bamboo, #2E7D32)', date: 'Unlocked', locked: (stats.averageAccuracy ?? 0) < 85 },
+        { id: 4, title: '10 Min Riyaz', icon: Award, color: 'var(--color-gold, #C8A951)', date: 'Unlocked', locked: (stats.totalPracticeTimeSeconds ?? 0) < 600 },
+        { id: 5, title: 'Rhythm Master', icon: Trophy, color: 'var(--color-forest, #1E4D3D)', date: 'Unlocked', locked: (stats.completedSessions ?? 0) < 15 },
+      ]
+    : ACHIEVEMENTS
+
   return (
     <section>
       <div className="mb-10 flex items-center justify-between">
@@ -27,7 +37,7 @@ export default function Achievements() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        {ACHIEVEMENTS.map((ach, i) => {
+        {items.map((ach, i) => {
           const Icon = ach.icon
           return (
             <MotionCard

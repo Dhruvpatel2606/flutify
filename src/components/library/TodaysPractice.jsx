@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Circle, Clock, Sparkles } from 'lucide-react'
+import { getPracticeSessionUrl } from '../../data'
 
 const PLAN = [
   { id: 1, title: 'Basic Notes: Middle Octave', time: '5m', completed: true },
@@ -8,7 +9,8 @@ const PLAN = [
   { id: 3, title: 'Sargam Practice: Level 1',   time: '10m', completed: false },
 ]
 
-export default function TodaysPractice() {
+export default function TodaysPractice({ exercises = [] }) {
+  const continueUrl = getPracticeSessionUrl(exercises, 'Middle Octave')
   return (
     <section>
       <div className="flex flex-col lg:flex-row gap-8 items-stretch">
@@ -69,7 +71,7 @@ export default function TodaysPractice() {
                 ))}
               </div>
               
-              <Link to="/practice/session" className="mt-6 w-full py-4 rounded-[16px] bg-gold text-forest font-inter text-sm font-semibold flex items-center justify-center hover:bg-[#D4B86A] transition-colors shadow-lg">
+              <Link to={continueUrl} className="mt-6 w-full py-4 rounded-[16px] bg-gold text-forest font-inter text-sm font-semibold flex items-center justify-center hover:bg-[#D4B86A] transition-colors shadow-lg">
                 Continue Routine
               </Link>
             </div>

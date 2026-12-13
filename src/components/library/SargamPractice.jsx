@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { Play, Activity } from 'lucide-react'
+import { getPracticeSessionUrl } from '../../data'
 
 const SARGAMS = [
   {
@@ -33,7 +34,7 @@ const SARGAMS = [
   }
 ]
 
-export default function SargamPractice() {
+export default function SargamPractice({ exercises = [] }) {
   return (
     <section>
       <div className="mb-10 flex items-center justify-between">
@@ -45,7 +46,7 @@ export default function SargamPractice() {
             Develop fluency, rhythm and note transitions through classic sequential exercises.
           </p>
         </div>
-        <Link to="/practice/session" className="hidden sm:flex items-center gap-2 btn-ghost py-2 px-4 rounded-xl border border-forest/10">
+        <Link to={getPracticeSessionUrl(exercises, 'Ascending')} className="hidden sm:flex items-center gap-2 btn-ghost py-2 px-4 rounded-xl border border-forest/10">
           <Activity className="w-4 h-4" />
           View All Sargams
         </Link>
@@ -88,7 +89,7 @@ export default function SargamPractice() {
 
             <div className="pl-6 flex-shrink-0">
               <Link
-                to="/practice/session"
+                to={getPracticeSessionUrl(exercises, item.title)}
                 className="w-14 h-14 rounded-full bg-forest/4 group-hover:bg-forest flex items-center justify-center transition-colors duration-300 shadow-sm"
               >
                 <Play className="w-5 h-5 ml-1 text-forest group-hover:text-white transition-colors duration-300" fill="currentColor" />

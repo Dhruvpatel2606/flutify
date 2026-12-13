@@ -1,9 +1,18 @@
 
 import { Link, useNavigate } from 'react-router-dom'
-import { Music2, Search, Bell, ChevronDown, Flame, ArrowLeft } from 'lucide-react'
+import { Music2, Search, Bell, ChevronDown, Flame, ArrowLeft, LogOut } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
 
 export default function PracticeNav({ activeLabel = 'Practice Session' }) {
   const navigate = useNavigate()
+  const { isAuthenticated, user, profile, openAuthModal, signOut } = useAuth()
+
+  const initials = (profile?.displayName || user?.email || 'FL')
+    .split(/[\s@]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('')
 
   return (
     <header className="flex-shrink-0 h-[60px] flex items-center justify-between px-6 border-b border-forest/8 bg-ivory/92 backdrop-blur-xl z-30">
@@ -62,13 +71,38 @@ export default function PracticeNav({ activeLabel = 'Practice Session' }) {
           <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-gold" />
         </button>
 
-        {/* Avatar */}
-        <button id="practice-profile" className="flex items-center gap-1.5 pl-1">
-          <div className="w-7 h-7 rounded-full bg-forest flex items-center justify-center">
-            <span className="font-inter text-white text-2xs font-semibold">DP</span>
+        {/* Avatar / Auth */}
+        {isAuthenticated ? (
+          <div className="flex items-center gap-1.5 pl-1">
+            <div
+              title={profile?.email || user?.email}
+              className="w-7 h-7 rounded-full bg-forest flex items-center justify-center"
+            >
+              <span className="font-inter text-white text-2xs font-semibold">{initials}</span>
+            </div>
+            <button
+              id="practice-logout"
+              onClick={signOut}
+              title="Log out"
+              aria-label="Log out"
+              className="w-7 h-7 flex items-center justify-center rounded-full text-forest/40 hover:text-forest hover:bg-forest/6 transition-all"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
           </div>
-          <ChevronDown className="w-3 h-3 text-forest/30 hidden sm:block" />
-        </button>
+        ) : (
+          <button
+            id="practice-profile"
+            onClick={openAuthModal}
+            className="flex items-center gap-1.5 pl-1"
+            title="Sign in to save progress"
+          >
+            <div className="w-7 h-7 rounded-full bg-forest flex items-center justify-center">
+              <span className="font-inter text-white text-2xs font-semibold">IN</span>
+            </div>
+            <ChevronDown className="w-3 h-3 text-forest/30 hidden sm:block" />
+          </button>
+        )}
       </div>
     </header>
   )

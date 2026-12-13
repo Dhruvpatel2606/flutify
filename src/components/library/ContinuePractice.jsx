@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { Link } from 'react-router-dom'
 import { motion, useInView } from 'framer-motion'
 import { ChevronRight, Play, ArrowRight } from 'lucide-react'
 import alankar from '../../assets/card-alankar.png'
@@ -9,9 +10,20 @@ const DIFF_CONFIG = {
   Advanced:     { color: '#1E4D3D', bg: 'rgba(30,77,61,0.1)' },
 }
 
-const items = [
-  { id: 'sa-re-ga-ma',   img: alankar,   title: 'Sa Re Ga Ma',      sub: 'Alankar Exercise', diff: 'Beginner',    progress: 35, time: 'Today' },
+const DEFAULT_ITEMS = [
+  { id: 'sa-re-ga-ma', img: alankar, title: 'Sa Re Ga Ma', sub: 'Alankar Exercise', diff: 'Beginner', progress: 35, time: 'Today', to: '/practice/session' },
 ]
+
+function formatCategory(cat) {
+  if (!cat) return 'Practice'
+  return cat.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+function formatDifficulty(diff) {
+  if (!diff) return 'Beginner'
+  const d = diff.toLowerCase()
+  return d.charAt(0).toUpperCase() + d.slice(1)
+}
 
 function PracticeCard({ item, i }) {
   const cfg = DIFF_CONFIG[item.diff]
@@ -80,21 +92,35 @@ function PracticeCard({ item, i }) {
         </div>
 
         {/* Continue CTA */}
-        <button
+        <Link
+          to={item.to || '/practice/session'}
           id={`continue-${item.id}`}
           className="w-full flex items-center justify-between px-4 py-2 rounded-xl bg-forest/5 hover:bg-forest/10 transition-colors duration-200 group/btn"
         >
           <span className="font-inter text-xs font-medium text-forest">Continue practice</span>
           <ChevronRight className="w-3.5 h-3.5 text-forest/50 group-hover/btn:translate-x-0.5 transition-transform duration-200" />
-        </button>
+        </Link>
       </div>
     </motion.div>
   )
 }
 
-export default function ContinuePractice() {
+export default function ContinuePractice({ history = [] }) {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-60px' })
+
+  const items = history.length > 0
+    ? history.map((session) => ({
+        id: session.id,
+        img: alankar,
+        title: session.exercise?.title || 'Practice Session',
+        sub: formatCategory(session.exercise?.category),
+        diff: formatDifficulty(session.exercise?.difficulty),
+        progress: Math.round(session.result?.accuracy ?? (session.status === 'COMPLETED' ? 100 : 25)),
+        time: new Date(session.startedAt).toLocaleDateString(),
+        to: session.exerciseId ? `/practice/session?exerciseId=${session.exerciseId}` : '/practice/session',
+      }))
+    : DEFAULT_ITEMS
 
   return (
     <section id="practice" className="section-pad bg-[#F5F2EA]/50">
