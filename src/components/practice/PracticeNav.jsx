@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 
 export default function PracticeNav({ activeLabel = 'Practice Session' }) {
   const navigate = useNavigate()
-  const { isAuthenticated, user, profile, openAuthModal, signOut } = useAuth()
+  const { isAuthenticated, user, profile, streak, openAuthModal, signOut } = useAuth()
 
   const initials = (profile?.displayName || user?.email || 'FL')
     .split(/[\s@]+/)
@@ -57,7 +57,7 @@ export default function PracticeNav({ activeLabel = 'Practice Session' }) {
         {/* Streak */}
         <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-forest/6 border border-forest/10">
           <Flame className="w-3 h-3 text-gold" />
-          <span className="font-inter text-xs-plus font-semibold text-forest">12</span>
+          <span className="font-inter text-xs-plus font-semibold text-forest">{streak}</span>
         </div>
 
         {/* Avatar / Auth */}

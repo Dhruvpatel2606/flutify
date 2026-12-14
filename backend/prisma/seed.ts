@@ -83,6 +83,30 @@ const SEED_EXERCISES: Array<{
     tempo: 90,
     notesSequence: ['Sa', 'Re', 'Ga', 'Ma', 'Re', 'Ga', 'Ma', 'Pa', 'Ga', 'Ma', 'Pa', 'Dha', 'Ma', 'Pa', 'Dha', 'Ni', 'Pa', 'Dha', 'Ni', "Sa'"],
   },
+  {
+    title: 'Advanced Sequences',
+    category: 'ALANKARS',
+    difficulty: 'ADVANCED',
+    description: 'Fast-paced Palta running sequences across the octave.',
+    tempo: 105,
+    notesSequence: ['Sa', 'Ga', 'Re', 'Ga', 'Ma', 'Pa', 'Ma', 'Dha', 'Pa', 'Ni', 'Dha', "Sa'"],
+  },
+  {
+    title: 'Expert Configurations',
+    category: 'ALANKARS',
+    difficulty: 'ADVANCED',
+    description: 'Intricate Vakra finger dexterity patterns.',
+    tempo: 115,
+    notesSequence: ['Sa', 'Re', 'Ga', 'Sa', 'Re', 'Ga', 'Ma', 'Re', 'Ga', 'Ma', 'Pa', 'Ga', 'Ma', 'Pa', 'Dha', 'Ma', 'Pa', 'Dha', 'Ni', "Sa'"],
+  },
+  {
+    title: 'Mastery',
+    category: 'ALANKARS',
+    difficulty: 'ADVANCED',
+    description: 'Virtuoso Aroha-Avaroha speed drills.',
+    tempo: 125,
+    notesSequence: ['Sa', 'Re', 'Ga', 'Ma', 'Pa', 'Dha', 'Ni', "Sa'", "Sa'", 'Ni', 'Dha', 'Pa', 'Ma', 'Ga', 'Re', 'Sa'],
+  },
 ];
 
 async function main() {

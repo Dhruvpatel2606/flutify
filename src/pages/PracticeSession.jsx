@@ -11,6 +11,7 @@ import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { usePracticeEngine } from '../hooks/usePracticeEngine'
 import { usePitchDetector } from '../hooks/usePitchDetector'
 import { BANSURI_SCALES } from '../lib/pitchDetection'
+import { TanpuraDrone, TaalMetronome } from '../lib/audioSynth'
 import { buildAIReport } from '../lib/aiAnalysis'
 import { EXERCISES } from '../data'
 import { api } from '../lib/api'
@@ -65,7 +66,15 @@ export default function PracticeSession() {
   const selectedScale = BANSURI_SCALES.find((s) => s.id === scaleId) || BANSURI_SCALES[0]
   const activeSaHz = customSaHz || selectedScale.saHz
   const isCombinedExercise = (engine.currentExercise?.groupSize ?? 1) > 1
-  const mic = usePitchDetector({ saHz: activeSaHz, fastMode: isCombinedExercise })
+  const allowedSwaras = engine.currentExercise?.allowedSwaras ?? null
+  const mic = usePitchDetector({ saHz: activeSaHz, fastMode: isCombinedExercise, allowedSwaras })
+  const [isTanpuraOn, setIsTanpuraOn] = useState(false)
+  const [tanpuraPreset, setTanpuraPreset] = useState(() => localStorage.getItem('flutify_tanpura_preset') || 'pa-sa')
+  const [isTaalOn, setIsTaalOn] = useState(false)
+  const [taalId, setTaalId] = useState(() => localStorage.getItem('flutify_taal_id') || 'teentaal')
+  const [taalBpm, setTaalBpm] = useState(() => Number(localStorage.getItem('flutify_taal_bpm')) || 80)
+  const tanpuraRef = useRef(null)
+  const taalRef = useRef(null)
   const holdMsRef = useRef(0)
   const wrongMsRef = useRef(0)
   const silenceMsRef = useRef(0)
@@ -101,6 +110,8 @@ export default function PracticeSession() {
     if (breath && breath !== '-') entry.breathSamples.push(breath)
   }
 
+  const { setExercise } = engine
+
   // Load exercise from backend if ?exerciseId=<uuid> is present
   useEffect(() => {
     const exerciseId = searchParams.get('exerciseId')
@@ -110,15 +121,15 @@ export default function PracticeSession() {
     api.getExercise(exerciseId)
       .then((res) => {
         if (active && res.data) {
-          engine.setExercise(normalizeBackendExercise(res.data))
+          setExercise(normalizeBackendExercise(res.data))
         }
       })
-      .catch(() => {})
+      .catch(() => { })
 
     return () => {
       active = false
     }
-  }, [searchParams, engine.setExercise])
+  }, [searchParams, setExercise])
 
   // Start backend practice session when authenticated & using a backend exercise UUID
   useEffect(() => {
@@ -132,9 +143,9 @@ export default function PracticeSession() {
       .then((res) => {
         sessionIdRef.current = res.data?.id ?? null
       })
-      .catch(() => {})
+      .catch(() => { })
   }, [isAuthenticated, engine.currentExercise?.id])
-  
+
   // AI State
   const [liveData, setLiveData] = useState({
     detected: '...', pitch: '-', timing: '-', breath: '-', msg: 'Click "Use Mic" to begin...', type: 'info', confidence: 0
@@ -185,7 +196,7 @@ export default function PracticeSession() {
       accuracy: stats.accuracy,
       score: Math.round((aiReport?.overallScore ?? stats.accuracy) * 10),
       feedback: aiReport ?? undefined,
-    }).catch(() => {})
+    }).catch(() => { })
   }, [engine.isFinished, engine.elapsedSeconds, stats.accuracy, aiReport])
 
   // Live Mic Pitch Detection Loop
@@ -225,15 +236,15 @@ export default function PracticeSession() {
         prev.msg === gapMsg && prev.type === 'info'
           ? prev
           : {
-              ...prev,
-              detected: '...',
-              pitch: '-',
-              timing: 'Get Ready',
-              breath: mic.breath,
-              confidence: 0,
-              msg: gapMsg,
-              type: 'info',
-            },
+            ...prev,
+            detected: '...',
+            pitch: '-',
+            timing: 'Get Ready',
+            breath: mic.breath,
+            confidence: 0,
+            msg: gapMsg,
+            type: 'info',
+          },
       )
       return
     }
@@ -279,15 +290,15 @@ export default function PracticeSession() {
         prev.detected === '...' && prev.pitch === '-' && prev.msg === idleMsg && prev.breath === mic.breath
           ? prev
           : {
-              ...prev,
-              detected: '...',
-              pitch: '-',
-              timing: isBreathMode ? '0.0s' : `Try ${attemptsOnNoteRef.current + 1}/3`,
-              breath: mic.breath,
-              confidence: 0,
-              msg: idleMsg,
-              type: 'info',
-            },
+            ...prev,
+            detected: '...',
+            pitch: '-',
+            timing: isBreathMode ? '0.0s' : `Try ${attemptsOnNoteRef.current + 1}/3`,
+            breath: mic.breath,
+            confidence: 0,
+            msg: idleMsg,
+            type: 'info',
+          },
       )
       return
     }
@@ -329,16 +340,16 @@ export default function PracticeSession() {
         prev.detected === mic.swara && prev.pitch === mic.pitchLabel && prev.msg === msg && prev.confidence === mic.confidence
           ? prev
           : {
-              detected: mic.swara,
-              pitch: mic.pitchLabel,
-              timing: isBreathMode
-                ? `${heldSec}s / ${targetSec}s`
-                : `Try ${attemptsOnNoteRef.current + 1}/3`,
-              breath: mic.breath,
-              msg,
-              type: 'positive',
-              confidence: mic.confidence,
-            },
+            detected: mic.swara,
+            pitch: mic.pitchLabel,
+            timing: isBreathMode
+              ? `${heldSec}s / ${targetSec}s`
+              : `Try ${attemptsOnNoteRef.current + 1}/3`,
+            breath: mic.breath,
+            msg,
+            type: 'positive',
+            confidence: mic.confidence,
+          },
       )
 
       if (heldMs >= holdTargetMs) {
@@ -441,14 +452,14 @@ export default function PracticeSession() {
         prev.detected === mic.swara && prev.pitch === mic.pitchLabel && prev.msg === msg
           ? prev
           : {
-              detected: mic.swara,
-              pitch: mic.pitchLabel,
-              timing: isBreathMode ? 'Off Pitch' : `Try ${currentTry}/3`,
-              breath: mic.breath,
-              msg,
-              type: 'warning',
-              confidence: mic.confidence,
-            },
+            detected: mic.swara,
+            pitch: mic.pitchLabel,
+            timing: isBreathMode ? 'Off Pitch' : `Try ${currentTry}/3`,
+            breath: mic.breath,
+            msg,
+            type: 'warning',
+            confidence: mic.confidence,
+          },
       )
 
       // Count 1 trial only after sustained off-pitch (>= 350ms) and cooldown (>= 1500ms)
@@ -519,14 +530,14 @@ export default function PracticeSession() {
       prev.msg === 'Click "Use Mic" to begin...' && prev.type === 'info'
         ? prev
         : {
-            detected: '...',
-            pitch: '-',
-            timing: '-',
-            breath: '-',
-            msg: 'Click "Use Mic" to begin...',
-            type: 'info',
-            confidence: 0,
-          },
+          detected: '...',
+          pitch: '-',
+          timing: '-',
+          breath: '-',
+          msg: 'Click "Use Mic" to begin...',
+          type: 'info',
+          confidence: 0,
+        },
     )
   }, [mic.isListening, engine.isFinished])
 
@@ -537,6 +548,91 @@ export default function PracticeSession() {
     } else {
       await mic.startMic()
     }
+  }
+
+  useEffect(() => {
+    if (!tanpuraRef.current) tanpuraRef.current = new TanpuraDrone()
+    if (!taalRef.current) taalRef.current = new TaalMetronome()
+    return () => {
+      tanpuraRef.current?.stop()
+      taalRef.current?.stop()
+    }
+  }, [])
+
+  // Auto-stop Tanpura and Taal when summary modal opens
+  useEffect(() => {
+    if (!engine.isFinished) return
+    tanpuraRef.current?.stop()
+    taalRef.current?.stop()
+    setIsTanpuraOn(false)
+    setIsTaalOn(false)
+  }, [engine.isFinished])
+
+  // Hands-free keyboard shortcuts (Space: Pause/Resume, M: Mic, T: Tanpura, R: Restart)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+      if (e.code === 'Space') {
+        e.preventDefault()
+        engine.togglePause()
+      } else if (e.key === 'm' || e.key === 'M') {
+        handleToggleMic()
+      } else if (e.key === 't' || e.key === 'T') {
+        handleToggleTanpura()
+      } else if (e.key === 'r' || e.key === 'R') {
+        handlePracticeAgain()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
+  useEffect(() => {
+    if (isTanpuraOn) {
+      tanpuraRef.current?.updateConfig(activeSaHz, tanpuraPreset)
+    }
+  }, [activeSaHz, tanpuraPreset, isTanpuraOn])
+
+  useEffect(() => {
+    if (isTaalOn) {
+      taalRef.current?.start(taalBpm, taalId)
+    }
+  }, [taalBpm, taalId, isTaalOn])
+
+  const handleToggleTanpura = () => {
+    if (isTanpuraOn) {
+      tanpuraRef.current?.stop()
+      setIsTanpuraOn(false)
+    } else {
+      tanpuraRef.current?.start(activeSaHz, tanpuraPreset)
+      setIsTanpuraOn(true)
+    }
+  }
+
+  const handleChangeTanpuraPreset = (nextPreset) => {
+    setTanpuraPreset(nextPreset)
+    localStorage.setItem('flutify_tanpura_preset', nextPreset)
+  }
+
+  const handleToggleTaal = () => {
+    if (isTaalOn) {
+      taalRef.current?.stop()
+      setIsTaalOn(false)
+    } else {
+      taalRef.current?.start(taalBpm, taalId)
+      setIsTaalOn(true)
+    }
+  }
+
+  const handleChangeTaal = (nextTaal) => {
+    setTaalId(nextTaal)
+    localStorage.setItem('flutify_taal_id', nextTaal)
+  }
+
+  const handleChangeTaalBpm = (nextBpm) => {
+    setTaalBpm(nextBpm)
+    localStorage.setItem('flutify_taal_bpm', String(nextBpm))
   }
 
   const handleChangeScale = (nextId) => {
@@ -555,7 +651,7 @@ export default function PracticeSession() {
     }
   }
 
-  const handlePracticeAgain = () => { 
+  const handlePracticeAgain = () => {
     noteLogsRef.current = {}
     breathStatsRef.current = { inTuneMs: 0, offPitchMs: 0, wrongNoteMs: 0, attempts: [] }
     holdMsRef.current = 0
@@ -575,8 +671,8 @@ export default function PracticeSession() {
 
   return (
     <div className="h-screen overflow-hidden flex flex-col bg-ivory relative">
-      
-      <PracticeTopBar 
+
+      <PracticeTopBar
         title={engine.currentExercise.title}
         currentNoteIndex={Math.min(engine.currentNoteIndex, engine.totalNotes)}
         totalNotes={engine.totalNotes}
@@ -591,6 +687,16 @@ export default function PracticeSession() {
         customSaHz={customSaHz}
         onCalibrateSa={handleCalibrateSa}
         canCalibrateSa={Boolean(mic.frequency)}
+        isTanpuraOn={isTanpuraOn}
+        onToggleTanpura={handleToggleTanpura}
+        tanpuraPreset={tanpuraPreset}
+        onChangeTanpuraPreset={handleChangeTanpuraPreset}
+        isTaalOn={isTaalOn}
+        onToggleTaal={handleToggleTaal}
+        taalId={taalId}
+        onChangeTaal={handleChangeTaal}
+        taalBpm={taalBpm}
+        onChangeTaalBpm={handleChangeTaalBpm}
       />
 
       {mic.micError && (
@@ -601,7 +707,7 @@ export default function PracticeSession() {
 
       {/* Main Layout */}
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-        
+
         {/* Left Side: Notation + Analysis Strip */}
         <div className="flex-1 flex flex-col overflow-hidden min-w-0">
           {/* Notation area — takes all remaining vertical space */}
@@ -655,7 +761,7 @@ export default function PracticeSession() {
 
       <CompletionModal
         open={engine.isFinished}
-        onClose={() => navigate('/practice')}
+        onClose={handlePracticeAgain}
         onPracticeAgain={handlePracticeAgain}
         onNextSong={() => navigate('/practice')}
         onViewReport={() => navigate('/practice')}

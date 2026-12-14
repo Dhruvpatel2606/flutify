@@ -7,7 +7,7 @@ function median3(a, b, c) {
   return c
 }
 
-export function usePitchDetector({ saHz = 523.25, fastMode = false } = {}) {
+export function usePitchDetector({ saHz = 523.25, fastMode = false, allowedSwaras = null } = {}) {
   const [isListening, setIsListening] = useState(false)
   const [micError, setMicError] = useState('')
   const [reading, setReading] = useState({
@@ -28,6 +28,7 @@ export function usePitchDetector({ saHz = 523.25, fastMode = false } = {}) {
   const smoothFreqRef = useRef(null)
   const saHzRef = useRef(saHz)
   const fastModeRef = useRef(fastMode)
+  const allowedSwarasRef = useRef(allowedSwaras)
 
   useEffect(() => {
     saHzRef.current = saHz
@@ -36,6 +37,10 @@ export function usePitchDetector({ saHz = 523.25, fastMode = false } = {}) {
   useEffect(() => {
     fastModeRef.current = fastMode
   }, [fastMode])
+
+  useEffect(() => {
+    allowedSwarasRef.current = allowedSwaras
+  }, [allowedSwaras])
 
   const stopMic = useCallback(() => {
     if (rafRef.current) {
@@ -65,7 +70,7 @@ export function usePitchDetector({ saHz = 523.25, fastMode = false } = {}) {
 
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          echoCancellation: false,
+          echoCancellation: true,
           noiseSuppression: false,
           autoGainControl: false,
         },
@@ -115,7 +120,7 @@ export function usePitchDetector({ saHz = 523.25, fastMode = false } = {}) {
             }
             smoothFreqRef.current = finalFreq
 
-            const mapped = mapFrequencyToSwara(finalFreq, saHzRef.current)
+            const mapped = mapFrequencyToSwara(finalFreq, saHzRef.current, allowedSwarasRef.current)
             const breath =
               clarity >= 0.9 && rms >= 0.025
                 ? 'Excellent'

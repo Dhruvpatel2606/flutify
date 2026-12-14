@@ -7,6 +7,7 @@ import BasicNotes from '../components/library/BasicNotes'
 import SargamPractice from '../components/library/SargamPractice'
 import AlankarPractice from '../components/library/AlankarPractice'
 import LongNotePractice from '../components/library/LongNotePractice'
+import RaagAndCustomPractice from '../components/library/RaagAndCustomPractice'
 import ContinuePractice from '../components/library/ContinuePractice'
 import Achievements from '../components/library/Achievements'
 import Footer from '../components/layout/Footer'
@@ -81,6 +82,7 @@ export default function PracticeStudio() {
         <SargamPractice exercises={backendExercises} />
         <AlankarPractice exercises={backendExercises} />
         <LongNotePractice />
+        <RaagAndCustomPractice />
         
         <section>
           <div className="mb-4">

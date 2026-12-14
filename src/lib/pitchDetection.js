@@ -16,24 +16,29 @@ export const BANSURI_SCALES = [
 
 // Swara semitone offsets relative to Madhya Sa (0)
 const SWARA_TABLE = [
-  { name: '.Pa', semitones: -5 },
-  { name: '.Dha', semitones: -3 },
-  { name: '.Ni', semitones: -1 },
-  { name: 'Sa', semitones: 0 },
-  { name: 'Re', semitones: 2 },
-  { name: 'Ga', semitones: 4 },
-  { name: 'Ma', semitones: 5 },
-  { name: 'Pa', semitones: 7 },
-  { name: 'Dha', semitones: 9 },
-  { name: 'Ni', semitones: 11 },
-  { name: "Sa'", semitones: 12 },
-  { name: "Re'", semitones: 14 },
-  { name: "Ga'", semitones: 16 },
-  { name: "Ma'", semitones: 17 },
-  { name: "Pa'", semitones: 19 },
-  { name: "Dha'", semitones: 21 },
-  { name: "Ni'", semitones: 23 },
-  { name: "Sa''", semitones: 24 },
+  { name: '.Pa', semitones: -5, shuddha: true },
+  { name: '.Dha', semitones: -3, shuddha: true },
+  { name: '.Ni', semitones: -1, shuddha: true },
+  { name: 'Sa', semitones: 0, shuddha: true },
+  { name: 're', semitones: 1, shuddha: false },
+  { name: 'Re', semitones: 2, shuddha: true },
+  { name: 'ga', semitones: 3, shuddha: false },
+  { name: 'Ga', semitones: 4, shuddha: true },
+  { name: 'Ma', semitones: 5, shuddha: true },
+  { name: 'Ma#', semitones: 6, shuddha: false },
+  { name: 'Pa', semitones: 7, shuddha: true },
+  { name: 'dha', semitones: 8, shuddha: false },
+  { name: 'Dha', semitones: 9, shuddha: true },
+  { name: 'ni', semitones: 10, shuddha: false },
+  { name: 'Ni', semitones: 11, shuddha: true },
+  { name: "Sa'", semitones: 12, shuddha: true },
+  { name: "Re'", semitones: 14, shuddha: true },
+  { name: "Ga'", semitones: 16, shuddha: true },
+  { name: "Ma'", semitones: 17, shuddha: true },
+  { name: "Pa'", semitones: 19, shuddha: true },
+  { name: "Dha'", semitones: 21, shuddha: true },
+  { name: "Ni'", semitones: 23, shuddha: true },
+  { name: "Sa''", semitones: 24, shuddha: true },
 ]
 
 /**
@@ -50,8 +55,8 @@ export function detectPitch(buffer, sampleRate) {
   }
   rms = Math.sqrt(rms / size)
 
-  // Gate out quiet room noise
-  if (rms < 0.009) {
+  // Gate out quiet room noise and faint speaker bleed
+  if (rms < 0.014) {
     return { frequency: null, clarity: 0, rms }
   }
 
@@ -134,17 +139,21 @@ export function detectPitch(buffer, sampleRate) {
  * Map a detected frequency (Hz) to the closest Indian classical Swara
  * relative to the chosen tonic (saHz).
  */
-export function mapFrequencyToSwara(frequency, saHz = 523.25) {
+export function mapFrequencyToSwara(frequency, saHz = 523.25, allowedSwaras = null) {
   if (!frequency || !saHz) return null
 
   let semitonesFromSa = 12 * Math.log2(frequency / saHz)
   while (semitonesFromSa < -7) semitonesFromSa += 12
   while (semitonesFromSa > 26) semitonesFromSa -= 12
 
-  let closest = SWARA_TABLE[0]
+  const candidates = Array.isArray(allowedSwaras) && allowedSwaras.length > 0
+    ? SWARA_TABLE.filter((s) => s.shuddha || allowedSwaras.includes(s.name))
+    : SWARA_TABLE.filter((s) => s.shuddha)
+
+  let closest = candidates[0] || SWARA_TABLE[0]
   let minDiff = Infinity
 
-  for (const swara of SWARA_TABLE) {
+  for (const swara of candidates) {
     const diff = semitonesFromSa - swara.semitones
     if (Math.abs(diff) < Math.abs(minDiff)) {
       minDiff = diff

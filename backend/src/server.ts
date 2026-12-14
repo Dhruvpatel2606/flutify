@@ -27,11 +27,13 @@ const app = express();
 
 // ─── Security ───
 app.use(helmet());
+const allowedOrigins = env.CORS_ORIGIN
+  ? env.CORS_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean)
+  : ['http://localhost:5173', 'http://localhost:3000'];
+
 app.use(
   cors({
-    origin: env.NODE_ENV === 'production'
-      ? [] // Add production domains here
-      : ['http://localhost:5173', 'http://localhost:3000'],
+    origin: env.NODE_ENV === 'production' ? allowedOrigins : ['http://localhost:5173', 'http://localhost:3000'],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],

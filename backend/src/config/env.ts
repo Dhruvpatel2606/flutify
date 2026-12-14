@@ -12,6 +12,7 @@ const envSchema = z.object({
   // Server
   PORT: z.coerce.number().int().positive().default(4000),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  CORS_ORIGIN: z.string().optional(),
 
   // Database (Supabase PostgreSQL)
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),

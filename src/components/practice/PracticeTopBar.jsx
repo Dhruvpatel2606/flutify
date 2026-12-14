@@ -1,8 +1,11 @@
-import { ArrowLeft, Pause, Play, Target, Clock, Mic, MicOff } from 'lucide-react'
+import { ArrowLeft, Pause, Play, Target, Clock, Mic, MicOff, Music2, Drum } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '../ui/Button'
 import { Badge } from '../ui/Badge'
 import { BANSURI_SCALES } from '../../lib/pitchDetection'
+import { TANPURA_PRESETS, TAAL_PRESETS } from '../../lib/audioSynth'
+
+const BPM_OPTIONS = [60, 70, 80, 90, 100, 120, 140]
 
 export default function PracticeTopBar({
   title,
@@ -19,6 +22,16 @@ export default function PracticeTopBar({
   customSaHz = null,
   onCalibrateSa,
   canCalibrateSa = false,
+  isTanpuraOn = false,
+  onToggleTanpura,
+  tanpuraPreset = 'pa-sa',
+  onChangeTanpuraPreset,
+  isTaalOn = false,
+  onToggleTaal,
+  taalId = 'teentaal',
+  onChangeTaal,
+  taalBpm = 80,
+  onChangeTaalBpm,
 }) {
   const progressPercent = Math.round((currentNoteIndex / totalNotes) * 100) || 0
 
@@ -113,6 +126,76 @@ export default function PracticeTopBar({
           >
             Set Sa
           </Button>
+        )}
+
+        {onToggleTanpura && (
+          <div className="flex items-center gap-1">
+            <Button
+              onClick={onToggleTanpura}
+              variant={isTanpuraOn ? 'primary' : 'ghost'}
+              size="sm"
+              title="Toggle Tanpura Shruti Drone"
+            >
+              <Music2 className={`w-3.5 h-3.5 ${isTanpuraOn ? 'text-gold' : ''}`} />
+              <span className="hidden md:inline">Tanpura</span>
+            </Button>
+            {isTanpuraOn && onChangeTanpuraPreset && (
+              <select
+                aria-label="Tanpura Tuning"
+                value={tanpuraPreset}
+                onChange={(e) => onChangeTanpuraPreset(e.target.value)}
+                className="hidden sm:block rounded-lg border border-forest/15 bg-white px-2 py-1.5 font-inter text-xs font-medium text-forest focus:outline-none focus:border-forest"
+              >
+                {TANPURA_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+
+        {onToggleTaal && (
+          <div className="flex items-center gap-1">
+            <Button
+              onClick={onToggleTaal}
+              variant={isTaalOn ? 'primary' : 'ghost'}
+              size="sm"
+              title="Toggle Taal Metronome"
+            >
+              <Drum className={`w-3.5 h-3.5 ${isTaalOn ? 'text-gold' : ''}`} />
+              <span className="hidden md:inline">Taal</span>
+            </Button>
+            {isTaalOn && onChangeTaal && (
+              <select
+                aria-label="Select Taal"
+                value={taalId}
+                onChange={(e) => onChangeTaal(e.target.value)}
+                className="hidden sm:block rounded-lg border border-forest/15 bg-white px-2 py-1.5 font-inter text-xs font-medium text-forest focus:outline-none focus:border-forest"
+              >
+                {TAAL_PRESETS.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            )}
+            {isTaalOn && onChangeTaalBpm && (
+              <select
+                aria-label="Taal BPM"
+                value={taalBpm}
+                onChange={(e) => onChangeTaalBpm(Number(e.target.value))}
+                className="hidden sm:block rounded-lg border border-forest/15 bg-white px-2 py-1.5 font-inter text-xs font-medium text-forest focus:outline-none focus:border-forest"
+              >
+                {BPM_OPTIONS.map((bpm) => (
+                  <option key={bpm} value={bpm}>
+                    {bpm} BPM
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
         )}
 
         {onToggleMic && (

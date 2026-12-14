@@ -14,7 +14,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [active, setActive] = useState('home')
-  const { isAuthenticated, user, profile, openAuthModal, signOut } = useAuth()
+  const { isAuthenticated, user, profile, streak, openAuthModal, signOut } = useAuth()
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 64)
@@ -74,7 +74,9 @@ export default function Navbar() {
               {/* Streak badge */}
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest/6 border border-forest/10">
                 <Flame className="w-3.5 h-3.5 text-gold" />
-                <span className="font-inter text-xs font-semibold text-forest">12 day streak</span>
+                <span className="font-inter text-xs font-semibold text-forest">
+                  {streak} day streak
+                </span>
               </div>
 
               {/* Divider */}

@@ -5,10 +5,10 @@ import { getPracticeSessionUrl } from '../../data'
 
 const LEVELS = [
   { level: 1, title: 'Beginner Alankars', desc: 'Simple 3-4 note patterns.', locked: false, progress: 100 },
-  { level: 2, title: 'Intermediate Patterns', desc: 'Complex leaps and jumps.', locked: false, progress: 40 },
-  { level: 3, title: 'Advanced Sequences', desc: 'Fast-paced running notes.', locked: true, progress: 0 },
-  { level: 4, title: 'Expert Configurations', desc: 'Intricate finger dexterity.', locked: true, progress: 0 },
-  { level: 5, title: 'Mastery', desc: 'Virtuoso speed drills.', locked: true, progress: 0 }
+  { level: 2, title: 'Intermediate Patterns', desc: 'Complex leaps and jumps.', locked: false, progress: 65 },
+  { level: 3, title: 'Advanced Sequences', desc: 'Fast-paced running notes.', locked: false, progress: 30 },
+  { level: 4, title: 'Expert Configurations', desc: 'Intricate finger dexterity.', locked: false, progress: 15 },
+  { level: 5, title: 'Mastery', desc: 'Virtuoso speed drills.', locked: false, progress: 10 }
 ]
 
 export default function AlankarPractice({ exercises = [] }) {

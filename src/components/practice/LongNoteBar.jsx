@@ -124,9 +124,12 @@ export default function LongNoteBar({ pitchLabel = '-', isPlaying = true }) {
     stateRef.current = PITCH_STATE[pitchLabel] ?? PITCH_STATE['-']
   }, [pitchLabel])
 
-  /* Grow ticks while playing */
+  /* Grow ticks only while actively receiving a note */
   useEffect(() => {
-    if (!isPlaying) return
+    if (!isPlaying || pitchLabel === '-') {
+      setTicks([])
+      return
+    }
     const id = setInterval(() => {
       setTicks(prev => {
         const next = [...prev, { color: stateRef.current.bar }].slice(-MAX_TICKS)
@@ -134,7 +137,7 @@ export default function LongNoteBar({ pitchLabel = '-', isPlaying = true }) {
       })
     }, TICK_MS)
     return () => clearInterval(id)
-  }, [isPlaying])
+  }, [isPlaying, pitchLabel])
 
   const state     = PITCH_STATE[pitchLabel] ?? PITCH_STATE['-']
   const isPerfect = pitchLabel === 'Perfect'

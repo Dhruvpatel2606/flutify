@@ -8,20 +8,27 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [user, setUser] = useState(null)
   const [profile, setProfile] = useState(null)
+  const [streak, setStreak] = useState(0)
   const [loading, setLoading] = useState(isSupabaseConfigured)
   const [authModalOpen, setAuthModalOpen] = useState(false)
 
   const syncProfile = useCallback(async (activeSession) => {
     if (!activeSession) {
       setProfile(null)
+      setStreak(0)
       return
     }
     try {
-      const res = await api.getMe()
-      setProfile(res.data)
+      const [meRes, statsRes] = await Promise.all([
+        api.getMe(),
+        api.getProgressStats().catch(() => null),
+      ])
+      setProfile(meRes.data)
+      setStreak(statsRes?.data?.currentStreak ?? 0)
     } catch {
       // Backend may be offline in local preview; keep auth session active
       setProfile(null)
+      setStreak(0)
     }
   }, [])
 
@@ -89,6 +96,7 @@ export function AuthProvider({ children }) {
         session,
         user,
         profile,
+        streak,
         loading,
         isAuthenticated: Boolean(user),
         isSupabaseConfigured,
