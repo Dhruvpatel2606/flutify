@@ -1,27 +1,29 @@
-import { motion } from 'framer-motion'
-import { Music, Activity, Wind, Waves, Disc } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Music, Activity, Wind, Waves, Disc, Sparkles } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 
 const CATEGORIES = [
   {
+    id: 'basic-notes',
     title: 'Basic Notes',
     icon: Music,
     difficulty: 'Beginner',
     lessons: 3,
     time: '15 Min',
-    color: '#2E7D32',
-    bg: 'rgba(46,125,50,0.06)'
+    color: '#1E4D3D',
+    bg: 'rgba(30,77,61,0.06)'
   },
   {
+    id: 'sargams',
     title: 'Sargams',
     icon: Activity,
     difficulty: 'Beginner',
     lessons: 12,
     time: '45 Min',
-    color: '#C8A951',
-    bg: 'rgba(200,169,81,0.06)'
+    color: '#1E4D3D',
+    bg: 'rgba(30,77,61,0.06)'
   },
   {
+    id: 'alankars',
     title: 'Alankars',
     icon: Waves,
     difficulty: 'Intermediate',
@@ -31,26 +33,40 @@ const CATEGORIES = [
     bg: 'rgba(30,77,61,0.06)'
   },
   {
+    id: 'long-notes',
     title: 'Long Notes',
     icon: Wind,
     difficulty: 'All Levels',
     lessons: 4,
     time: '20 Min',
-    color: '#2E7D32',
-    bg: 'rgba(46,125,50,0.06)'
+    color: '#1E4D3D',
+    bg: 'rgba(30,77,61,0.06)'
   },
   {
+    id: 'octaves',
     title: 'Octaves',
     icon: Disc,
     difficulty: 'Advanced',
-    lessons: 8,
-    time: '40 Min',
-    color: '#C8A951',
-    bg: 'rgba(200,169,81,0.06)'
+    lessons: 6,
+    time: '50 Min',
+    color: '#1E4D3D',
+    bg: 'rgba(30,77,61,0.06)'
+  },
+  {
+    id: 'raags',
+    title: 'Raag Practice',
+    icon: Sparkles,
+    difficulty: 'All Levels',
+    lessons: 7,
+    time: '45 Min',
+    color: '#1E4D3D',
+    bg: 'rgba(30,77,61,0.06)'
   }
 ]
 
 export default function PracticeCategories() {
+  const navigate = useNavigate()
+
   return (
     <section>
       <div className="flex items-center justify-between mb-8">
@@ -60,19 +76,15 @@ export default function PracticeCategories() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {CATEGORIES.map((cat, i) => {
+        {CATEGORIES.map((cat) => {
           const Icon = cat.icon
           return (
-            <motion.div
-              key={cat.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.5, delay: i * 0.08 }}
-              whileHover={{ y: -4, scale: 1.01 }}
-              className="group p-6 rounded-[24px] bg-white border border-forest/5 shadow-[0_12px_40px_rgba(30,77,61,0.03)] hover:shadow-[0_20px_60px_rgba(30,77,61,0.08)] transition-all duration-300 flex flex-col cursor-pointer"
+            <div
+              key={cat.id}
+              onClick={() => navigate(`/practice/category/${cat.id}`)}
+              className="group p-6 rounded-[24px] bg-white border border-forest/6 shadow-[0_8px_24px_rgba(30,77,61,0.03)] hover:shadow-[0_16px_36px_rgba(30,77,61,0.09)] hover:-translate-y-1 hover:border-forest/15 transition-[transform,box-shadow,border-color] duration-150 ease-out flex flex-col cursor-pointer will-change-transform"
             >
-              <div className="w-14 h-14 rounded-[20px] flex items-center justify-center mb-6 transition-colors duration-300"
+              <div className="w-14 h-14 rounded-[20px] flex items-center justify-center mb-6"
                    style={{ backgroundColor: cat.bg }}>
                 <Icon className="w-6 h-6" style={{ color: cat.color }} />
               </div>
@@ -97,13 +109,14 @@ export default function PracticeCategories() {
               </div>
 
               <Link
-                to="/practice/session"
+                to={`/practice/category/${cat.id}`}
+                onClick={(e) => e.stopPropagation()}
                 className="w-full py-3 rounded-[16px] flex items-center justify-center font-inter text-sm font-semibold transition-all duration-200 hover:opacity-90"
                 style={{ backgroundColor: `${cat.color}20`, color: cat.color }}
               >
                 Practice Now
               </Link>
-            </motion.div>
+            </div>
           )
         })}
       </div>

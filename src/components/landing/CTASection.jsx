@@ -1,5 +1,6 @@
 /* CTASection.jsx — Final call to action before footer */
 import { useRef } from 'react'
+import { Link } from 'react-router-dom'
 import { motion, useInView } from 'framer-motion'
 import { ArrowRight, Music2 } from 'lucide-react'
 
@@ -36,14 +37,13 @@ export default function CTASection() {
             <span className="text-gold">Indian classical music</span>
           </h2>
 
-          <p className="relative text-white/45 font-inter text-[0.9375rem] leading-relaxed max-w-[400px] mx-auto mb-10">
-            Free forever for beginners. No credit card required.
-            Join 10,000+ students who practice daily.
+          <p className="relative text-white/55 font-inter text-[0.9375rem] leading-relaxed max-w-[440px] mx-auto mb-10">
+            Practice Sargam, Alankars, Breath Control, and Raags with real-time pitch feedback.
           </p>
 
           {/* CTAs */}
           <div className="relative flex flex-wrap items-center justify-center gap-3">
-            <a href="#practice" id="cta-start" className="btn-gold !px-8 !py-4 !text-base group">
+            <Link to="/practice" id="cta-start" className="btn-gold !px-8 !py-4 !text-base group">
               Start practicing free
               <motion.div
                 animate={{ x: [0, 4, 0] }}
@@ -51,13 +51,8 @@ export default function CTASection() {
               >
                 <ArrowRight className="w-4 h-4" />
               </motion.div>
-            </a>
+            </Link>
           </div>
-
-          {/* Sub note */}
-          <p className="relative text-white/25 font-inter text-xs mt-6">
-            Free 14-day trial of Premium · Cancel anytime
-          </p>
         </motion.div>
       </div>
     </section>

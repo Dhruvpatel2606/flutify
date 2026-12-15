@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { Play, Activity } from 'lucide-react'
 import { getPracticeSessionUrl } from '../../data'
@@ -7,31 +6,130 @@ const SARGAMS = [
   {
     title: 'Ascending',
     subtitle: 'Aroha Practice',
-    notes: 'Sa Re Ga Ma Pa Dha Ni Sa\'',
+    notes: "Sa Re Ga Ma Pa Dha Ni Sa'",
     difficulty: '★☆☆☆☆',
-    duration: '5 Min'
+    duration: '5 Min',
+    exercise: {
+      id: 'sg-aroha',
+      title: 'Ascending (Aroha)',
+      category: 'SARGAMS',
+      notes: ['Sa', 'Re', 'Ga', 'Ma', 'Pa', 'Dha', 'Ni', "Sa'"],
+    },
   },
   {
     title: 'Descending',
     subtitle: 'Avaroha Practice',
-    notes: 'Sa\' Ni Dha Pa Ma Ga Re Sa',
+    notes: "Sa' Ni Dha Pa Ma Ga Re Sa",
     difficulty: '★☆☆☆☆',
-    duration: '5 Min'
+    duration: '5 Min',
+    exercise: {
+      id: 'sg-avaroha',
+      title: 'Descending (Avaroha)',
+      category: 'SARGAMS',
+      notes: ["Sa'", 'Ni', 'Dha', 'Pa', 'Ma', 'Ga', 'Re', 'Sa'],
+    },
+  },
+  {
+    title: 'Full Aroha & Avaroha',
+    subtitle: 'Complete Octave',
+    notes: "Sa Re Ga Ma Pa Dha Ni Sa' · Sa' Ni Dha Pa Ma Ga Re Sa",
+    difficulty: '★☆☆☆☆',
+    duration: '8 Min',
+    exercise: {
+      id: 'sg-full-octave',
+      title: 'Full Aroha & Avaroha',
+      category: 'SARGAMS',
+      notes: ['Sa', 'Re', 'Ga', 'Ma', 'Pa', 'Dha', 'Ni', "Sa'", "Sa'", 'Ni', 'Dha', 'Pa', 'Ma', 'Ga', 'Re', 'Sa'],
+    },
   },
   {
     title: 'Double Notes',
-    subtitle: 'Jod Swar',
+    subtitle: 'Jod Swar (Dugun Laya)',
     notes: 'SaSa ReRe GaGa MaMa PaPa...',
     difficulty: '★★☆☆☆',
-    duration: '10 Min'
+    duration: '10 Min',
+    exercise: {
+      id: 'sg-double',
+      title: 'Double Notes (Jod Swar)',
+      category: 'SARGAMS',
+      groupSize: 2,
+      isFast: true,
+      notes: [
+        ['Sa', 'Sa'], ['Re', 'Re'], ['Ga', 'Ga'], ['Ma', 'Ma'],
+        ['Pa', 'Pa'], ['Dha', 'Dha'], ['Ni', 'Ni'], ["Sa'", "Sa'"],
+        ["Sa'", "Sa'"], ['Ni', 'Ni'], ['Dha', 'Dha'], ['Pa', 'Pa'],
+        ['Ma', 'Ma'], ['Ga', 'Ga'], ['Re', 'Re'], ['Sa', 'Sa'],
+      ],
+    },
   },
   {
-    title: 'Triple Notes',
-    subtitle: 'Tigun Swar',
-    notes: 'SaReGa ReGaMa GaMaPa...',
+    title: 'Triple Beat',
+    subtitle: 'Teengun Swar Laya',
+    notes: 'SaSaSa ReReRe GaGaGa MaMaMa...',
     difficulty: '★★★☆☆',
-    duration: '12 Min'
-  }
+    duration: '10 Min',
+    exercise: {
+      id: 'sg-teengun',
+      title: 'Triple Beat (Teengun Swar)',
+      category: 'SARGAMS',
+      groupSize: 3,
+      isFast: true,
+      notes: [
+        ['Sa', 'Sa', 'Sa'], ['Re', 'Re', 'Re'], ['Ga', 'Ga', 'Ga'],
+        ['Ma', 'Ma', 'Ma'], ['Pa', 'Pa', 'Pa'], ['Dha', 'Dha', 'Dha'],
+        ['Ni', 'Ni', 'Ni'], ["Sa'", "Sa'", "Sa'"],
+        ["Sa'", "Sa'", "Sa'"], ['Ni', 'Ni', 'Ni'], ['Dha', 'Dha', 'Dha'],
+        ['Pa', 'Pa', 'Pa'], ['Ma', 'Ma', 'Ma'], ['Ga', 'Ga', 'Ga'],
+        ['Re', 'Re', 'Re'], ['Sa', 'Sa', 'Sa'],
+      ],
+    },
+  },
+  {
+    title: 'Quadruple Beat',
+    subtitle: 'Chaugun Swar Laya',
+    notes: 'SaSaSaSa ReReReRe GaGaGaGa...',
+    difficulty: '★★★★☆',
+    duration: '12 Min',
+    exercise: {
+      id: 'sg-chaugun-laya',
+      title: 'Quadruple Beat (Chaugun Swar)',
+      category: 'SARGAMS',
+      groupSize: 4,
+      isFast: true,
+      notes: [
+        ['Sa', 'Sa', 'Sa', 'Sa'], ['Re', 'Re', 'Re', 'Re'],
+        ['Ga', 'Ga', 'Ga', 'Ga'], ['Ma', 'Ma', 'Ma', 'Ma'],
+        ['Pa', 'Pa', 'Pa', 'Pa'], ['Dha', 'Dha', 'Dha', 'Dha'],
+        ['Ni', 'Ni', 'Ni', 'Ni'], ["Sa'", "Sa'", "Sa'", "Sa'"],
+      ],
+    },
+  },
+  {
+    title: 'Mandra to Madhya Bridge',
+    subtitle: 'Lower Octave Scale',
+    notes: '.Pa .Dha .Ni Sa Re Ga Ma Pa',
+    difficulty: '★★★☆☆',
+    duration: '8 Min',
+    exercise: {
+      id: 'sg-mandra-bridge',
+      title: 'Mandra to Madhya Bridge',
+      category: 'SARGAMS',
+      notes: ['.Pa', '.Dha', '.Ni', 'Sa', 'Re', 'Ga', 'Ma', 'Pa', 'Ma', 'Ga', 'Re', 'Sa', '.Ni', '.Dha', '.Pa'],
+    },
+  },
+  {
+    title: 'Madhya to Taar Bridge',
+    subtitle: 'Upper Octave Scale',
+    notes: "Pa Dha Ni Sa' Re' Ga' Ma' Pa'",
+    difficulty: '★★★★☆',
+    duration: '10 Min',
+    exercise: {
+      id: 'sg-taar-bridge',
+      title: 'Madhya to Taar Bridge',
+      category: 'SARGAMS',
+      notes: ['Pa', 'Dha', 'Ni', "Sa'", "Re'", "Ga'", "Ma'", "Pa'", "Ma'", "Ga'", "Re'", "Sa'", 'Ni', 'Dha', 'Pa'],
+    },
+  },
 ]
 
 export default function SargamPractice({ exercises = [] }) {
@@ -53,14 +151,10 @@ export default function SargamPractice({ exercises = [] }) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {SARGAMS.map((item, i) => (
-          <motion.div
+        {SARGAMS.map((item) => (
+          <div
             key={item.title}
-            initial={{ opacity: 0, scale: 0.98, y: 15 }}
-            whileInView={{ opacity: 1, scale: 1, y: 0 }}
-            viewport={{ once: true, margin: "-50px" }}
-            transition={{ duration: 0.5, delay: i * 0.1 }}
-            className="flex items-center justify-between p-6 rounded-[24px] bg-white border border-forest/5 shadow-[0_12px_40px_rgba(30,77,61,0.03)] hover:shadow-[0_20px_60px_rgba(30,77,61,0.08)] group transition-all duration-300"
+            className="flex items-center justify-between p-6 rounded-[24px] bg-white border border-forest/6 shadow-[0_8px_24px_rgba(30,77,61,0.03)] hover:shadow-[0_16px_36px_rgba(30,77,61,0.09)] hover:-translate-y-0.5 hover:border-forest/15 group transition-[transform,box-shadow,border-color] duration-150 ease-out will-change-transform"
           >
             <div className="flex-1 pr-6 border-r border-forest/5">
               <p className="font-inter text-2xs uppercase tracking-[0.1em] text-gold font-semibold mb-1.5">
@@ -90,12 +184,13 @@ export default function SargamPractice({ exercises = [] }) {
             <div className="pl-6 flex-shrink-0">
               <Link
                 to={getPracticeSessionUrl(exercises, item.title)}
-                className="w-14 h-14 rounded-full bg-forest/4 group-hover:bg-forest flex items-center justify-center transition-colors duration-300 shadow-sm"
+                state={{ exercise: item.exercise }}
+                className="w-14 h-14 rounded-full bg-forest/5 group-hover:bg-forest flex items-center justify-center transition-colors duration-150 shadow-sm"
               >
-                <Play className="w-5 h-5 ml-1 text-forest group-hover:text-white transition-colors duration-300" fill="currentColor" />
+                <Play className="w-5 h-5 ml-1 text-forest group-hover:text-white transition-colors duration-150" fill="currentColor" />
               </Link>
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
     </section>

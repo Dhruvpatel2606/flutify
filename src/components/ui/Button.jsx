@@ -1,7 +1,7 @@
 import { forwardRef } from 'react'
 import { Link } from 'react-router-dom'
 
-const baseStyles = 'inline-flex items-center justify-center gap-2 font-inter font-medium transition-all duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2 whitespace-nowrap'
+const baseStyles = 'inline-flex items-center justify-center gap-2 font-inter font-medium transition-[transform,background-color,border-color,box-shadow] duration-120 ease-out outline-none focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2 whitespace-nowrap active:scale-[0.98]'
 
 const variants = {
   primary: 'bg-forest text-ivory hover:bg-forest-dark shadow-sm hover:shadow-md hover:-translate-y-px active:scale-[0.98]',

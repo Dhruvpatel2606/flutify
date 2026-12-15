@@ -1,7 +1,10 @@
-import { useRef } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { motion, useInView } from 'framer-motion'
 import { Flame, Target, TrendingUp } from 'lucide-react'
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber'
+import { useAuth } from '../../context/AuthContext'
+import { api } from '../../lib/api'
+import { DAILY_ROUTINE_ITEMS, getDailyRoutineCompletedIds } from '../../lib/dailyRoutine'
 
 /* ── Mini waveform ─────────────────────────────── */
 function Waveform() {
@@ -48,9 +51,50 @@ function Ring({ pct = 65, size = 44, stroke = 3, inView }) {
 export default function MetricsBar() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-60px' })
+  const { isAuthenticated, streak } = useAuth()
+  const [overview, setOverview] = useState(null)
+  const [userStats, setUserStats] = useState(null)
+  const [completedIds, setCompletedIds] = useState(() => getDailyRoutineCompletedIds())
 
-  const animatedAccuracy = useAnimatedNumber(inView ? 94.2 : 0, { decimals: 1, delay: 0.18 })
-  const animatedStreak = useAnimatedNumber(inView ? 12 : 0, { decimals: 0, delay: 0.26 })
+  useEffect(() => {
+    const sync = () => setCompletedIds(getDailyRoutineCompletedIds())
+    window.addEventListener('flutify-daily-routine-updated', sync)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener('flutify-daily-routine-updated', sync)
+      window.removeEventListener('storage', sync)
+    }
+  }, [])
+
+  useEffect(() => {
+    api.getOverview()
+      .then((res) => { if (res?.data) setOverview(res.data) })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setUserStats(null)
+      return
+    }
+    api.getProgressStats()
+      .then((res) => { if (res?.data) setUserStats(res.data) })
+      .catch(() => {})
+  }, [isAuthenticated])
+
+  const totalRoutine = DAILY_ROUTINE_ITEMS.length
+  const completedRoutine = completedIds.length
+  const routinePct = Math.round((completedRoutine / totalRoutine) * 100)
+  const doneMinutes = Math.round((completedRoutine / totalRoutine) * 25)
+  const remainingMinutes = Math.max(0, 25 - doneMinutes)
+
+  const targetAccuracy = isAuthenticated && userStats
+    ? Number(userStats.averageAccuracy ?? 0)
+    : Number(overview?.averageAccuracy ?? 0)
+  const targetStreak = isAuthenticated ? Number(streak ?? 0) : Number(overview?.completedSessions ?? 0)
+
+  const animatedAccuracy = useAnimatedNumber(inView ? targetAccuracy : 0, { decimals: 1, delay: 0.18 })
+  const animatedStreak = useAnimatedNumber(inView ? targetStreak : 0, { decimals: 0, delay: 0.26 })
 
   return (
     <section ref={ref} className="bg-ivory">
@@ -79,28 +123,30 @@ export default function MetricsBar() {
             {/* Ring + label */}
             <div className="flex items-center gap-4 flex-1 min-w-0">
               <div className="relative flex-shrink-0">
-                <Ring pct={65} inView={inView} />
+                <Ring pct={routinePct} inView={inView} />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="font-inter text-2xs font-bold text-forest">65%</span>
+                  <span className="font-inter text-2xs font-bold text-forest tabular-nums">{routinePct}%</span>
                 </div>
               </div>
               <div className="min-w-0">
-                <p className="font-inter text-2xs text-forest/40 uppercase tracking-[0.1em] font-medium mb-1">Today's Practice</p>
-                <p className="font-inter text-sm font-semibold text-forest">45 minutes planned</p>
+                <p className="font-inter text-2xs text-forest/40 uppercase tracking-[0.1em] font-medium mb-1">Daily Routine</p>
+                <p className="font-inter text-sm font-semibold text-forest">25 minutes planned</p>
                 <div className="flex items-center gap-2 mt-2">
                   <div className="h-1 w-20 bg-forest/8 rounded-full overflow-hidden">
                     <motion.div
                       initial={{ width: 0 }}
-                      animate={inView ? { width: '40%' } : {}}
+                      animate={inView ? { width: `${routinePct}%` } : {}}
                       transition={{ delay: 0.5, duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
                       className="h-full rounded-full bg-gradient-to-r from-bamboo to-gold"
                     />
                   </div>
-                  <span className="font-inter text-2xs text-forest/35">18 min completed</span>
+                  <span className="font-inter text-2xs text-forest/35 tabular-nums">{doneMinutes} min completed</span>
                 </div>
                 <div className="flex items-center gap-1.5 mt-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-bamboo animate-pulse flex-shrink-0" />
-                  <span className="font-inter text-2xs font-medium text-bamboo">Remaining 27 minutes</span>
+                  <span className="font-inter text-2xs font-medium text-bamboo tabular-nums">
+                    {remainingMinutes === 0 ? 'All done today!' : `Remaining ${remainingMinutes} minutes`}
+                  </span>
                 </div>
               </div>
             </div>
@@ -120,7 +166,9 @@ export default function MetricsBar() {
 
             {/* Data */}
             <div className="flex-1 min-w-0">
-              <p className="font-inter text-2xs text-forest/40 uppercase tracking-[0.1em] font-medium mb-1">Weekly Accuracy</p>
+              <p className="font-inter text-2xs text-forest/40 uppercase tracking-[0.1em] font-medium mb-1">
+                {isAuthenticated ? 'Your Accuracy' : 'Avg Accuracy'}
+              </p>
 
               {/* Composed stat — label + value + trend, not a giant number */}
               <div className="flex items-baseline gap-1.5">
@@ -152,14 +200,22 @@ export default function MetricsBar() {
 
             {/* Data */}
             <div className="flex-1 min-w-0">
-              <p className="font-inter text-2xs text-forest/40 uppercase tracking-[0.1em] font-medium mb-1">Current Streak</p>
+              <p className="font-inter text-2xs text-forest/40 uppercase tracking-[0.1em] font-medium mb-1">
+                {isAuthenticated ? 'Current Streak' : 'Sessions Completed'}
+              </p>
 
               {/* Composed — value + unit, not dominant display type */}
               <div className="flex items-baseline gap-1.5">
                 <span className="font-inter text-2xl font-bold text-forest leading-none tabular-nums">{animatedStreak}</span>
-                <span className="font-inter text-sm font-medium text-forest/50">Days</span>
+                <span className="font-inter text-sm font-medium text-forest/50">
+                  {isAuthenticated ? 'Days' : 'Total'}
+                </span>
               </div>
-              <p className="font-inter text-2xs font-medium text-forest/55 mt-1">Your best 21 Days</p>
+              <p className="font-inter text-2xs font-medium text-forest/55 mt-1">
+                {isAuthenticated
+                  ? `${userStats?.completedSessions ?? 0} sessions completed`
+                  : `${overview?.totalUsers ?? 0} registered flautists`}
+              </p>
 
               {/* Compact streak chart */}
               <div className="flex items-end gap-1 mt-2.5">

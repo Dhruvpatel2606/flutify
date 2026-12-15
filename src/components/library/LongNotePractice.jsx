@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { Wind } from 'lucide-react'
 
@@ -93,22 +92,18 @@ export default function LongNotePractice() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {DURATIONS.map((d, i) => (
+        {DURATIONS.map((d) => (
           <button
             type="button"
             key={d.seconds}
             onClick={() => handleStartBreath(d.seconds)}
             className="text-left"
           >
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-50px' }}
-              transition={{ duration: 0.4, delay: i * 0.1 }}
-              className="relative overflow-hidden group p-6 rounded-[24px] bg-white border border-forest/5 shadow-[0_8px_24px_rgba(30,77,61,0.03)] hover:shadow-[0_16px_40px_rgba(30,77,61,0.08)] hover:-translate-y-1 transition-all duration-300 flex flex-col items-center text-center"
+            <div
+              className="relative overflow-hidden group p-6 rounded-[24px] bg-white border border-forest/6 shadow-[0_8px_24px_rgba(30,77,61,0.03)] hover:shadow-[0_16px_34px_rgba(30,77,61,0.09)] hover:border-forest/15 hover:-translate-y-1 transition-[transform,box-shadow,border-color] duration-150 ease-out flex flex-col items-center text-center will-change-transform"
             >
               <div
-                className="absolute bottom-0 left-0 w-full bg-gradient-to-t opacity-0 group-hover:opacity-10 transition-all duration-700 ease-out transform translate-y-full group-hover:translate-y-0"
+                className="absolute bottom-0 left-0 w-full opacity-0 group-hover:opacity-10 transition-opacity duration-150"
                 style={{ height: '50%', backgroundImage: `linear-gradient(to top, ${d.color}, transparent)` }}
               />
 
@@ -128,7 +123,7 @@ export default function LongNotePractice() {
               <span className="font-inter text-xs text-forest/50 mt-2">
                 {breathMode === 'sargam' ? 'Hold each Surr' : `Hold ${selectedSurr}`}
               </span>
-            </motion.div>
+            </div>
           </button>
         ))}
       </div>

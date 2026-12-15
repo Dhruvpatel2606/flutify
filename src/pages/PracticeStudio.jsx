@@ -1,24 +1,40 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import PracticeNav from '../components/practice/PracticeNav'
 import StudioHero from '../components/library/StudioHero'
 import TodaysPractice from '../components/library/TodaysPractice'
 import PracticeCategories from '../components/library/PracticeCategories'
-import BasicNotes from '../components/library/BasicNotes'
-import SargamPractice from '../components/library/SargamPractice'
-import AlankarPractice from '../components/library/AlankarPractice'
-import LongNotePractice from '../components/library/LongNotePractice'
-import RaagAndCustomPractice from '../components/library/RaagAndCustomPractice'
+import { CustomRiyazBuilder } from '../components/library/RaagAndCustomPractice'
 import ContinuePractice from '../components/library/ContinuePractice'
+import PracticeHeatmap from '../components/library/PracticeHeatmap'
 import Achievements from '../components/library/Achievements'
 import Footer from '../components/layout/Footer'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 
 export default function PracticeStudio() {
+  const location = useLocation()
   const { isAuthenticated } = useAuth()
   const [backendExercises, setBackendExercises] = useState([])
   const [progressStats, setProgressStats] = useState(null)
   const [progressHistory, setProgressHistory] = useState([])
+
+  useEffect(() => {
+    const targetId = location.state?.scrollTo
+    if (!targetId) return
+    const timer = setTimeout(() => {
+      const el = document.getElementById(targetId)
+      if (el) {
+        el.scrollIntoView({ behavior: 'auto', block: 'start' })
+      }
+    }, 60)
+    return () => clearTimeout(timer)
+  }, [location.state?.scrollTo])
+
+  const rememberSection = (sectionId) => {
+    sessionStorage.setItem('flutify_return_path', '/practice')
+    sessionStorage.setItem('flutify_return_section', sectionId)
+  }
 
   useEffect(() => {
     let active = true
@@ -59,32 +75,34 @@ export default function PracticeStudio() {
       {/* Passing no song title so the nav can adapt or just display default */}
       <PracticeNav />
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12 md:py-20 flex flex-col gap-16 md:gap-24">
-        <StudioHero />
+        <StudioHero stats={progressStats} />
         {progressStats && (
           <div className="grid grid-cols-3 gap-4 rounded-2xl bg-white border border-forest/8 p-4 sm:p-5 shadow-sm">
             <div>
               <p className="text-xs text-forest/55">Sessions Completed</p>
-              <p className="font-display text-2xl font-semibold text-forest">{progressStats.completedSessions ?? 0}</p>
+              <p className="font-inter text-2xl sm:text-[28px] font-bold text-forest tracking-tight tabular-nums mt-1">{progressStats.completedSessions ?? 0}</p>
             </div>
             <div>
               <p className="text-xs text-forest/55">Average Accuracy</p>
-              <p className="font-display text-2xl font-semibold text-forest">{Math.round(progressStats.averageAccuracy ?? 0)}%</p>
+              <p className="font-inter text-2xl sm:text-[28px] font-bold text-forest tracking-tight tabular-nums mt-1">{Math.round(progressStats.averageAccuracy ?? 0)}%</p>
             </div>
             <div>
               <p className="text-xs text-forest/55">Practice Minutes</p>
-              <p className="font-display text-2xl font-semibold text-forest">{Math.round((progressStats.totalPracticeTimeSeconds ?? 0) / 60)}</p>
+              <p className="font-inter text-2xl sm:text-[28px] font-bold text-forest tracking-tight tabular-nums mt-1">{Math.round((progressStats.totalPracticeTimeSeconds ?? 0) / 60)}</p>
             </div>
           </div>
         )}
-        <TodaysPractice exercises={backendExercises} />
-        <PracticeCategories />
-        <BasicNotes exercises={backendExercises} />
-        <SargamPractice exercises={backendExercises} />
-        <AlankarPractice exercises={backendExercises} />
-        <LongNotePractice />
-        <RaagAndCustomPractice />
+        <div id="section-todays" onClickCapture={() => rememberSection('section-todays')}>
+          <TodaysPractice exercises={backendExercises} />
+        </div>
+        <div id="section-categories" className="scroll-mt-8" onClickCapture={() => rememberSection('section-categories')}>
+          <PracticeCategories />
+        </div>
+        <div id="section-custom-riyaz" onClickCapture={() => rememberSection('section-custom-riyaz')}>
+          <CustomRiyazBuilder />
+        </div>
         
-        <section>
+        <section id="section-continue" className="scroll-mt-8" onClickCapture={() => rememberSection('section-continue')}>
           <div className="mb-4">
             <h2 className="font-display text-[2.25rem] font-semibold text-forest mb-2"
                 style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
@@ -97,6 +115,8 @@ export default function PracticeStudio() {
           {/* Re-using the landing page component for recent practice items */}
           <ContinuePractice history={progressHistory} />
         </section>
+
+        <PracticeHeatmap history={progressHistory} />
         
         <Achievements stats={progressStats} />
       </main>

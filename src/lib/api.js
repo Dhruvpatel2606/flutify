@@ -39,6 +39,7 @@ export async function apiRequest(path, options = {}) {
 
 export const api = {
   health: () => apiRequest('/health'),
+  getOverview: () => apiRequest('/practice/overview'),
   getMe: () => apiRequest('/auth/me'),
   getExercises: (params = {}) => {
     const query = new URLSearchParams()
@@ -67,4 +68,21 @@ export const api = {
     const qs = query.toString()
     return apiRequest(`/progress/history${qs ? `?${qs}` : ''}`)
   },
+  getDailyRoutine: (dateKey) =>
+    apiRequest(`/progress/daily-routine?dateKey=${encodeURIComponent(dateKey)}`),
+  markDailyRoutine: (dateKey, routineId) =>
+    apiRequest('/progress/daily-routine', {
+      method: 'POST',
+      body: JSON.stringify({ dateKey, routineId }),
+    }),
+  getCustomRiyaz: () => apiRequest('/practice/custom-riyaz'),
+  createCustomRiyaz: (data) =>
+    apiRequest('/practice/custom-riyaz', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  deleteCustomRiyaz: (id) =>
+    apiRequest(`/practice/custom-riyaz/${id}`, {
+      method: 'DELETE',
+    }),
 }

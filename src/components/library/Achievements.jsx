@@ -1,15 +1,12 @@
-import { motion } from 'framer-motion'
 import { Award, Flame, Star, CheckCircle, Trophy } from 'lucide-react'
 import { Card } from '../ui/Card'
 
-const MotionCard = motion.create(Card)
-
-const ACHIEVEMENTS = [
-  { id: 1, title: '7 Day Streak',   icon: Flame,       color: 'var(--color-gold, #C8A951)', date: 'Today' },
-  { id: 2, title: 'First Practice', icon: Star,        color: 'var(--color-bamboo, #2E7D32)', date: 'May 12' },
-  { id: 3, title: 'Perfect Sa',     icon: CheckCircle, color: 'var(--color-bamboo, #2E7D32)', date: 'May 14' },
-  { id: 4, title: 'Level 1 Done',   icon: Award,       color: 'var(--color-gold, #C8A951)', date: 'May 15' },
-  { id: 5, title: 'Rhythm Master',  icon: Trophy,      color: 'var(--color-forest, #1E4D3D)', locked: true }
+const DEFAULT_ACHIEVEMENTS = [
+  { id: 1, title: 'First Practice', icon: Star, color: 'var(--color-bamboo, #2E7D32)', date: 'Locked', locked: true },
+  { id: 2, title: '5 Sessions Done', icon: Flame, color: 'var(--color-gold, #C8A951)', date: 'Locked', locked: true },
+  { id: 3, title: 'Perfect Sa (85%+)', icon: CheckCircle, color: 'var(--color-bamboo, #2E7D32)', date: 'Locked', locked: true },
+  { id: 4, title: '10 Min Riyaz', icon: Award, color: 'var(--color-gold, #C8A951)', date: 'Locked', locked: true },
+  { id: 5, title: 'Rhythm Master', icon: Trophy, color: 'var(--color-forest, #1E4D3D)', date: 'Locked', locked: true },
 ]
 
 export default function Achievements({ stats = null }) {
@@ -21,7 +18,7 @@ export default function Achievements({ stats = null }) {
         { id: 4, title: '10 Min Riyaz', icon: Award, color: 'var(--color-gold, #C8A951)', date: 'Unlocked', locked: (stats.totalPracticeTimeSeconds ?? 0) < 600 },
         { id: 5, title: 'Rhythm Master', icon: Trophy, color: 'var(--color-forest, #1E4D3D)', date: 'Unlocked', locked: (stats.completedSessions ?? 0) < 15 },
       ]
-    : ACHIEVEMENTS
+    : DEFAULT_ACHIEVEMENTS
 
   return (
     <section>
@@ -37,17 +34,13 @@ export default function Achievements({ stats = null }) {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        {items.map((ach, i) => {
+        {items.map((ach) => {
           const Icon = ach.icon
           return (
-            <MotionCard
+            <Card
               key={ach.id}
               variant={ach.locked ? 'forest' : 'solid'}
               interactive={!ach.locked}
-              initial={{ opacity: 0, scale: 0.9 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.4, delay: i * 0.1 }}
               className={`p-4 sm:p-6 flex flex-col items-start text-left
                 ${ach.locked ? 'opacity-60 grayscale-[0.8]' : ''}`}
             >
@@ -69,7 +62,7 @@ export default function Achievements({ stats = null }) {
               <p className="font-inter text-2xs text-forest/40 uppercase tracking-[0.08em] font-medium">
                 {ach.locked ? 'Locked' : `Earned ${ach.date}`}
               </p>
-            </MotionCard>
+            </Card>
           )
         })}
       </div>

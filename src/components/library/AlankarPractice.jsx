@@ -1,17 +1,130 @@
-import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { Lock, Play, GraduationCap } from 'lucide-react'
 import { getPracticeSessionUrl } from '../../data'
 
 const LEVELS = [
-  { level: 1, title: 'Beginner Alankars', desc: 'Simple 3-4 note patterns.', locked: false, progress: 100 },
-  { level: 2, title: 'Intermediate Patterns', desc: 'Complex leaps and jumps.', locked: false, progress: 65 },
-  { level: 3, title: 'Advanced Sequences', desc: 'Fast-paced running notes.', locked: false, progress: 30 },
-  { level: 4, title: 'Expert Configurations', desc: 'Intricate finger dexterity.', locked: false, progress: 15 },
-  { level: 5, title: 'Mastery', desc: 'Virtuoso speed drills.', locked: false, progress: 10 }
+  {
+    level: 1,
+    title: 'Beginner Alankars',
+    desc: 'Simple 3-note step patterns.',
+    locked: false,
+    progress: 100,
+    exercise: {
+      id: 'al-level-1',
+      title: 'Level 1 · Beginner Alankars',
+      category: 'ALANKARS',
+      groupSize: 3,
+      notes: [
+        ['Sa', 'Re', 'Ga'], ['Re', 'Ga', 'Ma'], ['Ga', 'Ma', 'Pa'],
+        ['Ma', 'Pa', 'Dha'], ['Pa', 'Dha', 'Ni'], ['Dha', 'Ni', "Sa'"],
+        ["Sa'", 'Ni', 'Dha'], ['Ni', 'Dha', 'Pa'], ['Dha', 'Pa', 'Ma'],
+        ['Pa', 'Ma', 'Ga'], ['Ma', 'Ga', 'Re'], ['Ga', 'Re', 'Sa'],
+      ],
+    },
+  },
+  {
+    level: 2,
+    title: 'Intermediate Patterns',
+    desc: 'Complex leaps and zig-zag jumps.',
+    locked: false,
+    progress: 65,
+    exercise: {
+      id: 'al-level-2',
+      title: 'Level 2 · Intermediate Patterns',
+      category: 'ALANKARS',
+      groupSize: 4,
+      notes: [
+        ['Sa', 'Ga', 'Re', 'Ma'], ['Re', 'Ma', 'Ga', 'Pa'],
+        ['Ga', 'Pa', 'Ma', 'Dha'], ['Ma', 'Dha', 'Pa', 'Ni'],
+        ['Pa', 'Ni', 'Dha', "Sa'"],
+        ["Sa'", 'Dha', 'Ni', 'Pa'], ['Ni', 'Pa', 'Dha', 'Ma'],
+        ['Dha', 'Ma', 'Pa', 'Ga'], ['Pa', 'Ga', 'Ma', 'Re'],
+        ['Ma', 'Re', 'Ga', 'Sa'],
+      ],
+    },
+  },
+  {
+    level: 3,
+    title: 'Advanced Sequences',
+    desc: 'Fast 1-2-3-1 melodic turn waves.',
+    locked: false,
+    progress: 30,
+    exercise: {
+      id: 'al-level-3',
+      title: 'Level 3 · Advanced Sequences',
+      category: 'ALANKARS',
+      groupSize: 4,
+      isFast: true,
+      notes: [
+        ['Sa', 'Re', 'Ga', 'Sa'], ['Re', 'Ga', 'Ma', 'Re'],
+        ['Ga', 'Ma', 'Pa', 'Ga'], ['Ma', 'Pa', 'Dha', 'Ma'],
+        ['Pa', 'Dha', 'Ni', 'Pa'], ['Dha', 'Ni', "Sa'", 'Dha'],
+        ["Sa'", 'Ni', 'Dha', "Sa'"], ['Ni', 'Dha', 'Pa', 'Ni'],
+        ['Dha', 'Pa', 'Ma', 'Dha'], ['Pa', 'Ma', 'Ga', 'Pa'],
+      ],
+    },
+  },
+  {
+    level: 4,
+    title: 'Expert Configurations',
+    desc: 'Intricate 5-note finger dexterity.',
+    locked: false,
+    progress: 15,
+    exercise: {
+      id: 'al-level-4',
+      title: 'Level 4 · Expert Configurations',
+      category: 'ALANKARS',
+      groupSize: 5,
+      isFast: true,
+      notes: [
+        ['Sa', 'Re', 'Ga', 'Ma', 'Pa'],
+        ['Re', 'Ga', 'Ma', 'Pa', 'Dha'],
+        ['Ga', 'Ma', 'Pa', 'Dha', 'Ni'],
+        ['Ma', 'Pa', 'Dha', 'Ni', "Sa'"],
+        ["Sa'", 'Ni', 'Dha', 'Pa', 'Ma'],
+        ['Ni', 'Dha', 'Pa', 'Ma', 'Ga'],
+        ['Dha', 'Pa', 'Ma', 'Ga', 'Re'],
+        ['Pa', 'Ma', 'Ga', 'Re', 'Sa'],
+      ],
+    },
+  },
+  {
+    level: 5,
+    title: 'Mastery',
+    desc: 'Virtuoso 6-note speed drills.',
+    locked: false,
+    progress: 10,
+    exercise: {
+      id: 'al-level-5',
+      title: 'Level 5 · Alankar Mastery',
+      category: 'ALANKARS',
+      groupSize: 6,
+      isFast: true,
+      notes: [
+        ['Sa', 'Re', 'Ga', 'Re', 'Sa', 'Ga'],
+        ['Re', 'Ga', 'Ma', 'Ga', 'Re', 'Ma'],
+        ['Ga', 'Ma', 'Pa', 'Ma', 'Ga', 'Pa'],
+        ['Ma', 'Pa', 'Dha', 'Pa', 'Ma', 'Dha'],
+        ['Pa', 'Dha', 'Ni', 'Dha', 'Pa', 'Ni'],
+        ['Dha', 'Ni', "Sa'", 'Ni', 'Dha', "Sa'"],
+      ],
+    },
+  },
 ]
 
-export default function AlankarPractice({ exercises = [] }) {
+export default function AlankarPractice({ exercises = [], history = [] }) {
+  const levelsWithProgress = LEVELS.map((lvl) => {
+    const matching = history.filter((s) => {
+      const title = (s.exercise?.title || '').toLowerCase()
+      return title.includes(`level ${lvl.level}`) || title.includes(lvl.title.toLowerCase())
+    })
+    const best = matching.reduce(
+      (max, s) => Math.max(max, Math.round(s.result?.accuracy ?? (s.status === 'COMPLETED' ? 100 : 0))),
+      0,
+    )
+    return { ...lvl, progress: best }
+  })
+
   return (
     <section>
       <div className="mb-10 flex items-center justify-between">
@@ -33,17 +146,13 @@ export default function AlankarPractice({ exercises = [] }) {
         <div className="absolute top-1/2 left-0 w-full h-1 bg-forest/5 -translate-y-1/2 rounded-full hidden lg:block" />
         
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-          {LEVELS.map((item, i) => (
-            <motion.div
+          {levelsWithProgress.map((item) => (
+            <div
               key={item.level}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
-              className={`relative z-10 p-6 rounded-[24px] border flex flex-col justify-between transition-all duration-300 h-64
+              className={`relative z-10 p-6 rounded-[24px] border flex flex-col justify-between transition-[transform,box-shadow,border-color] duration-150 ease-out h-64 will-change-transform
                 ${item.locked 
                   ? 'bg-ivory border-forest/5 opacity-60 grayscale-[0.5]' 
-                  : 'bg-white border-forest/10 shadow-[0_12px_40px_rgba(30,77,61,0.04)] hover:-translate-y-2 hover:shadow-[0_20px_60px_rgba(30,77,61,0.08)]'
+                  : 'bg-white border-forest/10 shadow-[0_8px_24px_rgba(30,77,61,0.04)] hover:-translate-y-1.5 hover:border-forest/20 hover:shadow-[0_16px_36px_rgba(30,77,61,0.1)]'
                 }`}
             >
               <div>
@@ -95,11 +204,12 @@ export default function AlankarPractice({ exercises = [] }) {
               {!item.locked && (
                 <Link
                   to={getPracticeSessionUrl(exercises, item.title)}
+                  state={{ exercise: item.exercise }}
                   className="absolute inset-0 z-20"
                   aria-label={`Practice Level ${item.level}`}
                 />
               )}
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

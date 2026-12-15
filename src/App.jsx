@@ -1,34 +1,49 @@
-import { lazy, Suspense } from 'react'
+import { useEffect, lazy, Suspense } from 'react'
 import './index.css'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
-import { AnimatePresence, MotionConfig } from 'framer-motion'
+import { MotionConfig } from 'framer-motion'
 import { AuthProvider } from './context/AuthContext'
 import AuthModal from './components/auth/AuthModal'
 import PageTransition from './components/layout/PageTransition'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const PracticeStudio = lazy(() => import('./pages/PracticeStudio'))
+const PracticeCategoryPage = lazy(() => import('./pages/PracticeCategoryPage'))
 const PracticeSession = lazy(() => import('./pages/PracticeSession'))
+
+function RouteFallback() {
+  return (
+    <div className="min-h-screen bg-ivory flex items-center justify-center">
+      <div className="w-7 h-7 rounded-full border-2 border-forest/20 border-t-forest animate-spin" />
+    </div>
+  )
+}
+
+function ScrollHandler() {
+  const { pathname, state } = useLocation()
+  useEffect(() => {
+    if (!state?.scrollTo) {
+      window.scrollTo(0, 0)
+    }
+  }, [pathname, state])
+  return null
+}
 
 function AnimatedRoutes() {
   const location = useLocation()
-  
+
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-ivory flex items-center justify-center font-inter text-sm text-forest/60">
-          Loading Flutify...
-        </div>
-      }
-    >
-      <AnimatePresence mode="wait">
+    <>
+      <ScrollHandler />
+      <Suspense fallback={<RouteFallback />}>
         <Routes location={location} key={location.pathname}>
-          <Route path="/"         element={<PageTransition><LandingPage /></PageTransition>} />
+          <Route path="/" element={<PageTransition><LandingPage /></PageTransition>} />
           <Route path="/practice" element={<PageTransition><PracticeStudio /></PageTransition>} />
+          <Route path="/practice/category/:categoryId" element={<PageTransition><PracticeCategoryPage /></PageTransition>} />
           <Route path="/practice/session" element={<PageTransition><PracticeSession /></PageTransition>} />
         </Routes>
-      </AnimatePresence>
-    </Suspense>
+      </Suspense>
+    </>
   )
 }
 

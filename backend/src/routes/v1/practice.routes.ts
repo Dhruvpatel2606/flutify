@@ -1,10 +1,14 @@
 import { Router } from 'express';
 import {
+  getOverview,
   getExercises,
   getExercise,
   createSession,
   getSessionDetail,
   finishSession,
+  getCustomRiyazList,
+  createCustomRiyaz,
+  deleteCustomRiyaz,
 } from '../../controllers/practice.controller';
 import { authMiddleware } from '../../middleware/auth.middleware';
 import { validate } from '../../middleware/validate.middleware';
@@ -13,6 +17,12 @@ import { startSessionSchema, completeSessionSchema } from '../../validators/prac
 const router = Router();
 
 // ─── Public Routes ───
+
+/**
+ * GET /api/v1/practice/overview
+ * Public platform stats from database.
+ */
+router.get('/overview', getOverview);
 
 /**
  * GET /api/v1/practice/exercises
@@ -55,5 +65,9 @@ router.patch(
   validate(completeSessionSchema, 'body'),
   finishSession,
 );
+
+router.get('/custom-riyaz', authMiddleware, getCustomRiyazList);
+router.post('/custom-riyaz', authMiddleware, createCustomRiyaz);
+router.delete('/custom-riyaz/:id', authMiddleware, deleteCustomRiyaz);
 
 export default router;

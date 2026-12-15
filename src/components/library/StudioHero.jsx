@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion'
-import { Link } from 'react-router-dom'
 import { Flame, Target, TrendingUp, Play, ArrowRight, Clock } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
+import { DAILY_ROUTINE_ITEMS, getDailyRoutineCompletedIds } from '../../lib/dailyRoutine'
 
 function StatCard({ icon: Icon, title, value, subtitle, accent }) {
   return (
-    <div className="flex-1 min-w-[140px] p-4 sm:p-5 rounded-[24px] bg-white border border-forest/5 shadow-[0_8px_32px_rgba(30,77,61,0.03)] hover:shadow-[0_16px_48px_rgba(30,77,61,0.06)] hover:-translate-y-1 transition-all duration-300 group flex flex-col justify-between">
+    <div className="flex-1 min-w-[140px] p-4 sm:p-5 rounded-[24px] bg-white border border-forest/6 shadow-[0_6px_20px_rgba(30,77,61,0.03)] hover:shadow-[0_14px_30px_rgba(30,77,61,0.08)] hover:-translate-y-1 transition-[transform,box-shadow] duration-150 ease-out group flex flex-col justify-between will-change-transform">
       <div className="flex items-start justify-between mb-3">
         <div className="w-10 h-10 rounded-2xl flex items-center justify-center transition-colors duration-300"
              style={{ backgroundColor: `${accent}15` }}>
@@ -28,7 +29,14 @@ function StatCard({ icon: Icon, title, value, subtitle, accent }) {
   )
 }
 
-export default function StudioHero() {
+export default function StudioHero({ stats = null }) {
+  const { streak } = useAuth()
+  const completedRoutineCount = getDailyRoutineCompletedIds().length
+  const totalRoutineCount = DAILY_ROUTINE_ITEMS.length
+  const avgAccuracy = Math.round(stats?.averageAccuracy ?? 0)
+  const totalMinutes = Math.round((stats?.totalPracticeTimeSeconds ?? 0) / 60)
+  const practiceTimeValue = totalMinutes >= 60 ? (totalMinutes / 60).toFixed(1) : String(totalMinutes)
+  const practiceTimeUnit = totalMinutes >= 60 ? 'Hours total' : 'Minutes total'
   return (
     <section className="relative w-full pt-4 md:pt-8">
       <div className="flex flex-col lg:flex-row gap-10 lg:gap-8 items-start justify-between">
@@ -55,11 +63,29 @@ export default function StudioHero() {
             transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
             className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4"
           >
-            <Link to="/practice/session" className="btn-primary py-3.5 px-6 rounded-[18px] flex justify-center shadow-[0_8px_24px_rgba(30,77,61,0.2)] hover:shadow-[0_12px_32px_rgba(30,77,61,0.3)]">
+            <button
+              type="button"
+              onClick={() => {
+                document.getElementById('section-categories')?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start',
+                })
+              }}
+              className="btn-primary py-3.5 px-6 rounded-[18px] flex justify-center shadow-[0_8px_24px_rgba(30,77,61,0.2)] hover:shadow-[0_12px_32px_rgba(30,77,61,0.3)]"
+            >
               <Play className="w-4 h-4 mr-2" fill="currentColor" />
               Start Today's Practice
-            </Link>
-            <button className="btn-ghost py-3.5 px-6 rounded-[18px] justify-center bg-white border border-forest/10 hover:bg-forest/5">
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                document.getElementById('section-continue')?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start',
+                })
+              }}
+              className="btn-ghost py-3.5 px-6 rounded-[18px] justify-center bg-white border border-forest/10 hover:bg-forest/5"
+            >
               Continue Practice
               <ArrowRight className="w-4 h-4 ml-2" />
             </button>
@@ -75,30 +101,30 @@ export default function StudioHero() {
         >
           <StatCard
             icon={Target}
-            title="Today's Goal"
-            value="45"
-            subtitle="Minutes"
+            title="Daily Routine"
+            value={`${completedRoutineCount}/${totalRoutineCount}`}
+            subtitle="Done today"
             accent="#2E7D32"
           />
           <StatCard
             icon={Flame}
             title="Daily Streak"
-            value="12"
+            value={String(streak ?? 0)}
             subtitle="Days"
             accent="#C8A951"
           />
           <StatCard
             icon={TrendingUp}
-            title="Weekly Progress"
-            value="84%"
-            subtitle="Accuracy"
+            title="Avg Accuracy"
+            value={`${avgAccuracy}%`}
+            subtitle="Overall"
             accent="#1E4D3D"
           />
           <StatCard
             icon={Clock}
             title="Practice Time"
-            value="18"
-            subtitle="Hours total"
+            value={practiceTimeValue}
+            subtitle={practiceTimeUnit}
             accent="#2E7D32"
           />
         </motion.div>

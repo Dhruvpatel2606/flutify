@@ -118,11 +118,9 @@ function ConfidenceBar({ value }) {
       <Gauge className="w-3.5 h-3.5 text-forest/30 flex-shrink-0" strokeWidth={2} />
       <span className="font-inter text-[11px] text-forest/50">Confidence</span>
       <div className="flex-1 h-1 bg-forest/6 rounded-full overflow-hidden">
-        <motion.div
-          animate={{ width: `${value}%` }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="h-full rounded-full"
-          style={{ background: value > 80 ? '#2E7D32' : '#C8A951' }}
+        <div
+          className="h-full rounded-full transition-[width,background-color] duration-150 ease-out"
+          style={{ width: `${value}%`, background: value > 80 ? '#2E7D32' : '#C8A951' }}
         />
       </div>
       <span className="font-inter text-[10px] font-semibold text-forest/50 tabular-nums w-6 text-right">{value}%</span>
@@ -155,12 +153,12 @@ export default function LiveAIPanel({
   const coaching = coachingLine(feedbackType, coachSeed)
 
   return (
-    <div className="w-full lg:w-72 flex-shrink-0 lg:border-l border-t lg:border-t-0 border-forest/7 bg-white/45 backdrop-blur-2xl flex flex-col shadow-[-8px_0_24px_rgba(30,77,61,0.025)] z-40">
+    <div className="w-full lg:w-72 flex-shrink-0 lg:border-l border-t lg:border-t-0 border-forest/8 bg-white flex flex-col shadow-[-8px_0_24px_rgba(30,77,61,0.025)] z-40">
 
       {/* ════════════════════════════════════════
           HEADER — Mic + status
       ════════════════════════════════════════ */}
-      <div className="px-6 pt-6 pb-4 border-b border-forest/7 bg-ivory/60 flex items-center gap-3">
+      <div className="px-6 pt-6 pb-4 border-b border-forest/7 bg-ivory/80 flex items-center gap-3">
         <MicPulse />
         <div className="flex-1 min-w-0">
           <p className="font-inter text-[10px] uppercase tracking-[0.12em] text-forest/35 font-medium mb-0.5">
@@ -173,14 +171,13 @@ export default function LiveAIPanel({
             </span>
           </div>
         </div>
-        {/* Live waveform — compact */}
-        <div className="flex items-end gap-[2px] h-5">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <motion.div
+        {/* Live waveform — lightweight CSS GPU bars */}
+        <div className="flex items-center gap-[3px] h-5">
+          {[0.4, 0.75, 1, 0.65, 0.9, 0.5, 0.8].map((h, i) => (
+            <div
               key={i}
-              animate={{ height: ['20%', '100%', '30%', '80%', '20%'] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut', delay: i * 0.07 }}
-              className="w-[3px] rounded-full bg-bamboo/25"
+              className="wave-bar !bg-bamboo/40"
+              style={{ height: `${Math.round(h * 16)}px`, '--dur': `${0.65 + i * 0.1}s` }}
             />
           ))}
         </div>

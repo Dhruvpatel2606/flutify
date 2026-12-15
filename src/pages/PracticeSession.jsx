@@ -13,6 +13,7 @@ import { usePitchDetector } from '../hooks/usePitchDetector'
 import { BANSURI_SCALES } from '../lib/pitchDetection'
 import { TanpuraDrone, TaalMetronome } from '../lib/audioSynth'
 import { buildAIReport } from '../lib/aiAnalysis'
+import { markDailyRoutineComplete, getTodayDateKey } from '../lib/dailyRoutine'
 import { EXERCISES } from '../data'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
@@ -42,8 +43,10 @@ function normalizeBackendExercise(ex) {
   else if (title.includes('triple') || title.includes('tigun') || title.includes('alankar')) groupSize = 3
 
   const alreadyGrouped = rawNotes.some((n) => Array.isArray(n))
-  const notes = alreadyGrouped ? rawNotes : chunkNotes(rawNotes, groupSize)
-  return { ...ex, notes, groupSize }
+  const firstGroupLen = alreadyGrouped && Array.isArray(rawNotes[0]) ? rawNotes[0].length : null
+  const resolvedGroupSize = firstGroupLen || ex.groupSize || groupSize
+  const notes = alreadyGrouped ? rawNotes : chunkNotes(rawNotes, resolvedGroupSize)
+  return { ...ex, notes, groupSize: resolvedGroupSize }
 }
 
 export default function PracticeSession() {
@@ -67,7 +70,6 @@ export default function PracticeSession() {
   const activeSaHz = customSaHz || selectedScale.saHz
   const isCombinedExercise = (engine.currentExercise?.groupSize ?? 1) > 1
   const allowedSwaras = engine.currentExercise?.allowedSwaras ?? null
-  const mic = usePitchDetector({ saHz: activeSaHz, fastMode: isCombinedExercise, allowedSwaras })
   const [isTanpuraOn, setIsTanpuraOn] = useState(false)
   const [tanpuraPreset, setTanpuraPreset] = useState(() => localStorage.getItem('flutify_tanpura_preset') || 'pa-sa')
   const [isTaalOn, setIsTaalOn] = useState(false)
@@ -76,12 +78,25 @@ export default function PracticeSession() {
   const tanpuraRef = useRef(null)
   const taalRef = useRef(null)
   const holdMsRef = useRef(0)
+  const cleanFramesRef = useRef(0)
   const wrongMsRef = useRef(0)
+  const wrongFramesRef = useRef(0)
   const silenceMsRef = useRef(0)
   const attemptsOnNoteRef = useRef(0)
   const transitionUntilRef = useRef(0)
-  const lastFrameAtRef = useRef(0)
   const lastFeedbackAtRef = useRef(0)
+  const subNoteIdxRef = useRef(0)
+  const [subNoteStatuses, setSubNoteStatuses] = useState([])
+  const subNoteStatusesRef = useRef([])
+  const [subNoteDetails, setSubNoteDetails] = useState([])
+  const subNoteDetailsRef = useRef([])
+  const [lastGroupFeedback, setLastGroupFeedback] = useState(null)
+  const [activeSubWrong, setActiveSubWrong] = useState(false)
+  const pendingGroupActionRef = useRef(null)
+  const rearticulateRef = useRef(null)
+  const prevNoteGraceRef = useRef(null)
+  const engineRef = useRef(engine)
+  engineRef.current = engine
   const noteLogsRef = useRef({})
   const breathStatsRef = useRef({
     inTuneMs: 0,
@@ -91,6 +106,14 @@ export default function PracticeSession() {
   })
   const [breathUi, setBreathUi] = useState({ heldSec: 0, isHolding: false })
   const [tryAgainAlert, setTryAgainAlert] = useState(null)
+
+  const handlePitchSampleRef = useRef(null)
+  const mic = usePitchDetector({
+    saHz: activeSaHz,
+    fastMode: isCombinedExercise,
+    allowedSwaras,
+    onSample: (sample) => handlePitchSampleRef.current?.(sample),
+  })
 
   const recordNoteEvent = (idx, note, { issue = null, cents = 0, breath = 'Stable', attempt = false }) => {
     if (idx === undefined || idx === null) return
@@ -186,9 +209,19 @@ export default function PracticeSession() {
     return base
   }, [engine.isFinished, engine.notes, engine.formattedTime, engine.currentExercise, stats])
 
-  // Submit completed session to backend when finished
+  // Mark Daily Routine step complete & submit completed session to backend when finished
   useEffect(() => {
-    if (!engine.isFinished || completedSentRef.current || !sessionIdRef.current) return
+    if (!engine.isFinished) return
+
+    const routineId = location.state?.dailyRoutineId || engine.currentExercise?.dailyRoutineId
+    if (routineId) {
+      markDailyRoutineComplete(routineId)
+      if (isAuthenticated) {
+        api.markDailyRoutine(getTodayDateKey(), routineId).catch(() => {})
+      }
+    }
+
+    if (completedSentRef.current || !sessionIdRef.current) return
     completedSentRef.current = true
 
     api.completeSession(sessionIdRef.current, {
@@ -197,41 +230,52 @@ export default function PracticeSession() {
       score: Math.round((aiReport?.overallScore ?? stats.accuracy) * 10),
       feedback: aiReport ?? undefined,
     }).catch(() => { })
-  }, [engine.isFinished, engine.elapsedSeconds, stats.accuracy, aiReport])
+  }, [engine.isFinished, engine.elapsedSeconds, engine.currentExercise?.dailyRoutineId, location.state?.dailyRoutineId, stats.accuracy, aiReport])
 
-  // Live Mic Pitch Detection Loop
+  // Keep subNoteIdxRef aligned when exercise resets/switches
   useEffect(() => {
-    if (!mic.isListening || engine.isPaused || engine.isFinished || !engine.currentExercise) return
+    subNoteIdxRef.current = 0
+    setSubNoteIdx(0)
+    subNoteStatusesRef.current = []
+    setSubNoteStatuses([])
+    subNoteDetailsRef.current = []
+    setSubNoteDetails([])
+    setLastGroupFeedback(null)
+    setActiveSubWrong(false)
+    pendingGroupActionRef.current = null
+    holdMsRef.current = 0
+    cleanFramesRef.current = 0
+    wrongMsRef.current = 0
+    wrongFramesRef.current = 0
+    silenceMsRef.current = 0
+    attemptsOnNoteRef.current = 0
+    transitionUntilRef.current = 0
+    rearticulateRef.current = null
+    prevNoteGraceRef.current = null
+  }, [engine.currentExercise?.id])
 
-    const currentItem = engine.currentNote
-    if (!currentItem) {
-      engine.finish()
-      return
-    }
-
-    const group = Array.isArray(currentItem) ? currentItem : [currentItem]
-    const expected = group[Math.min(subNoteIdx, group.length - 1)]
-    const groupLabel = group.join(' ')
-    const isBreathMode = Boolean(engine.currentExercise.holdTargetSeconds)
-    const holdTargetMs = isBreathMode
-      ? engine.currentExercise.holdTargetSeconds * 1000
-      : group.length > 1
-        ? 75
-        : 240
+  // Synchronized frame-level Live Mic Pitch Engine (runs once per audio frame, never double-counts React re-renders)
+  handlePitchSampleRef.current = (sample) => {
+    const curEngine = engineRef.current
+    if (curEngine.isPaused || curEngine.isFinished || !curEngine.currentExercise) return
 
     const now = Date.now()
-    const dt = lastFrameAtRef.current ? Math.min(120, now - lastFrameAtRef.current) : 55
-    lastFrameAtRef.current = now
 
-    // Transition gap after completing or skipping a note so lingering breath isn't penalized
+    // Transition gap after completing/skipping/restarting a note
     if (now < transitionUntilRef.current) {
       holdMsRef.current = 0
+      cleanFramesRef.current = 0
       wrongMsRef.current = 0
+      wrongFramesRef.current = 0
       silenceMsRef.current = 0
-      if (isBreathMode) {
+      setActiveSubWrong(false)
+      if (curEngine.currentExercise.holdTargetSeconds) {
         setBreathUi((prev) => (prev.heldSec === 0 && !prev.isHolding ? prev : { heldSec: 0, isHolding: false }))
       }
-      const gapMsg = `Get ready for ${expected}...`
+      const gapItem = curEngine.currentNote
+      const gapGroup = Array.isArray(gapItem) ? gapItem : gapItem ? [gapItem] : []
+      const gapExpected = gapGroup[Math.min(subNoteIdxRef.current, Math.max(0, gapGroup.length - 1))] || '...'
+      const gapMsg = pendingGroupActionRef.current ? 'Reviewing missed swaras...' : `Get ready for ${gapExpected}...`
       setLiveData((prev) =>
         prev.msg === gapMsg && prev.type === 'info'
           ? prev
@@ -239,8 +283,8 @@ export default function PracticeSession() {
             ...prev,
             detected: '...',
             pitch: '-',
-            timing: 'Get Ready',
-            breath: mic.breath,
+            timing: pendingGroupActionRef.current ? 'Review' : 'Get Ready',
+            breath: sample.breath,
             confidence: 0,
             msg: gapMsg,
             type: 'info',
@@ -249,9 +293,138 @@ export default function PracticeSession() {
       return
     }
 
-    if (!mic.frequency) {
+    // Execute deferred retry/advance after the 900ms red/green review window
+    if (pendingGroupActionRef.current) {
+      const action = pendingGroupActionRef.current
+      pendingGroupActionRef.current = null
+      subNoteIdxRef.current = 0
+      setSubNoteIdx(0)
+      subNoteStatusesRef.current = []
+      setSubNoteStatuses([])
+      subNoteDetailsRef.current = []
+      setSubNoteDetails([])
+      setActiveSubWrong(false)
+      rearticulateRef.current = null
+      prevNoteGraceRef.current = null
+      if (action.type === 'advance') {
+        curEngine.nextNote()
+        return
+      }
+    }
+
+    const currentItem = curEngine.currentNote
+    if (!currentItem) {
+      curEngine.finish()
+      return
+    }
+
+    const group = Array.isArray(currentItem) ? currentItem : [currentItem]
+    const isGroup = group.length > 1
+    const activeSubIdx = Math.min(subNoteIdxRef.current, group.length - 1)
+    const expected = group[activeSubIdx]
+    const groupLabel = group.join(' ')
+    const isBreathMode = Boolean(curEngine.currentExercise.holdTargetSeconds)
+    const holdTargetMs = isBreathMode
+      ? curEngine.currentExercise.holdTargetSeconds * 1000
+      : isGroup
+        ? activeSubIdx === 0
+          ? 70
+          : 45
+        : 220
+    const minCleanFrames = isBreathMode ? 4 : isGroup ? (activeSubIdx === 0 ? 3 : 2) : 4
+
+    const dt = sample.dt || (isGroup ? 20 : 50)
+
+    const finalizeGroupAttempt = (nextStatuses, nextDetails = subNoteDetailsRef.current) => {
+      const hasWrong = nextStatuses.some((s) => s === 'wrong')
+      if (!hasWrong) {
+        if (isGroup) {
+          setLastGroupFeedback({ groupLabel, clean: true, issues: [] })
+        }
+        attemptsOnNoteRef.current = 0
+        transitionUntilRef.current = now + (group.length > 1 ? 420 : 1050)
+        rearticulateRef.current = null
+        prevNoteGraceRef.current = null
+        subNoteIdxRef.current = 0
+        setSubNoteIdx(0)
+        subNoteStatusesRef.current = []
+        setSubNoteStatuses([])
+        subNoteDetailsRef.current = []
+        setSubNoteDetails([])
+        setActiveSubWrong(false)
+        recordNoteEvent(curEngine.currentNoteIndex, groupLabel, {
+          cents: sample.cents,
+          breath: sample.breath,
+          attempt: true,
+        })
+        setStats((prev) => {
+          const correct = prev.correct + 1
+          const total = correct + prev.incorrect
+          return {
+            ...prev,
+            correct,
+            accuracy: total === 0 ? 100 : Math.round((correct / total) * 100),
+            streak: prev.streak + 1,
+          }
+        })
+        curEngine.nextNote()
+        return
+      }
+
+      // At least one swara in the word was wrong — keep red/green highlights visible for 900ms
+      attemptsOnNoteRef.current += 1
+      const wrongItems = group
+        .map((swara, idx) => ({
+          swara,
+          status: nextStatuses[idx],
+          reason: nextDetails[idx]?.reason || 'Missed',
+        }))
+        .filter((item) => item.status === 'wrong')
+      setLastGroupFeedback({ groupLabel, clean: false, issues: wrongItems })
+      const wrongSwaras = wrongItems.map((i) => i.swara).join(', ')
+      recordNoteEvent(curEngine.currentNoteIndex, groupLabel, {
+        issue: `Missed ${wrongSwaras}`,
+        cents: sample.cents,
+        breath: sample.breath,
+        attempt: true,
+      })
+      setStats((prev) => {
+        const incorrect = prev.incorrect + 1
+        const total = prev.correct + incorrect
+        return {
+          ...prev,
+          incorrect,
+          accuracy: total === 0 ? 100 : Math.round((prev.correct / total) * 100),
+          streak: 0,
+        }
+      })
+
+      transitionUntilRef.current = now + 900
+      if (attemptsOnNoteRef.current >= 3) {
+        attemptsOnNoteRef.current = 0
+        pendingGroupActionRef.current = { type: 'advance' }
+        setTryAgainAlert({
+          id: now,
+          message: `3/3 tries used (missed ${wrongSwaras}) — moving to next`,
+        })
+      } else {
+        pendingGroupActionRef.current = { type: 'retry' }
+        setTryAgainAlert({
+          id: now,
+          message: `Try Again! Missed ${wrongSwaras} — play full "${groupLabel}" from ${group[0]} (Try ${attemptsOnNoteRef.current}/3)`,
+        })
+      }
+    }
+
+    // Track silence / re-articulation dips
+    if (!sample.frequency) {
+      silenceMsRef.current += dt
+      setActiveSubWrong(false)
+      if (rearticulateRef.current) {
+        rearticulateRef.current.sawDip = true
+      }
+
       if (isBreathMode) {
-        silenceMsRef.current += dt
         if (holdMsRef.current >= 800 && silenceMsRef.current >= 350) {
           const stoppedAt = Number((holdMsRef.current / 1000).toFixed(1))
           attemptsOnNoteRef.current += 1
@@ -262,7 +435,7 @@ export default function PracticeSession() {
             reason: 'Breath stopped',
             completed: false,
           })
-          recordNoteEvent(engine.currentNoteIndex, groupLabel, {
+          recordNoteEvent(curEngine.currentNoteIndex, groupLabel, {
             issue: `Stopped at ${stoppedAt}s`,
             breath: 'Unstable',
             attempt: true,
@@ -272,29 +445,45 @@ export default function PracticeSession() {
             message: `Stopped at ${stoppedAt}s on ${expected} — keep blowing without stopping!`,
           })
           holdMsRef.current = 0
+          cleanFramesRef.current = 0
           silenceMsRef.current = 0
           setBreathUi({ heldSec: 0, isHolding: false })
         } else if (holdMsRef.current < 800 && silenceMsRef.current >= 350) {
           holdMsRef.current = 0
+          cleanFramesRef.current = 0
           setBreathUi((prev) => (prev.heldSec === 0 && !prev.isHolding ? prev : { heldSec: 0, isHolding: false }))
         }
       } else {
-        holdMsRef.current = Math.max(0, holdMsRef.current - 35)
+        holdMsRef.current = Math.max(0, holdMsRef.current - dt)
+        cleanFramesRef.current = 0
+        if (silenceMsRef.current >= 140) {
+          wrongMsRef.current = 0
+          wrongFramesRef.current = 0
+        }
+        // Reset incomplete multi-note word back to first note after a long breath pause
+        if (isGroup && subNoteIdxRef.current > 0 && silenceMsRef.current >= 800) {
+          subNoteIdxRef.current = 0
+          setSubNoteIdx(0)
+          subNoteStatusesRef.current = []
+          setSubNoteStatuses([])
+          rearticulateRef.current = null
+          prevNoteGraceRef.current = null
+        }
       }
-      wrongMsRef.current = 0
+
       const trialText = attemptsOnNoteRef.current > 0 ? ` (Try ${attemptsOnNoteRef.current + 1}${isBreathMode ? '' : '/3'})` : ''
       const idleMsg = isBreathMode
-        ? `Hold ${expected} for ${engine.currentExercise.holdTargetSeconds}s${trialText}...`
+        ? `Hold ${expected} for ${curEngine.currentExercise.holdTargetSeconds}s${trialText}...`
         : `Play ${expected} into your mic${trialText}...`
       setLiveData((prev) =>
-        prev.detected === '...' && prev.pitch === '-' && prev.msg === idleMsg && prev.breath === mic.breath
+        prev.detected === '...' && prev.pitch === '-' && prev.msg === idleMsg && prev.breath === sample.breath
           ? prev
           : {
             ...prev,
             detected: '...',
             pitch: '-',
             timing: isBreathMode ? '0.0s' : `Try ${attemptsOnNoteRef.current + 1}/3`,
-            breath: mic.breath,
+            breath: sample.breath,
             confidence: 0,
             msg: idleMsg,
             type: 'info',
@@ -306,16 +495,67 @@ export default function PracticeSession() {
     silenceMsRef.current = 0
 
     // Start the session timer as soon as the player plays their first note
-    if (!engine.hasStarted) {
-      engine.startTimer()
+    if (!curEngine.hasStarted) {
+      curEngine.startTimer()
     }
 
-    const isExpectedNote = mic.swara === expected
-    const isInTune = mic.pitchLabel === 'Perfect' || Math.abs(mic.cents) <= 35
+    // Require distinct breath/tongue re-attack between repeated notes (e.g. Sa -> Sa -> Sa)
+    if (rearticulateRef.current && sample.swara === rearticulateRef.current.swara) {
+      const reart = rearticulateRef.current
+      if (sample.rms > reart.peakRms) {
+        reart.peakRms = sample.rms
+      } else if (sample.rms < reart.peakRms * 0.72) {
+        reart.sawDip = true
+      }
+
+      if (reart.sawDip && sample.rms >= reart.peakRms * 0.62) {
+        rearticulateRef.current = null
+      } else if (now - reart.startedAt < 700) {
+        const msg = `Tongue / re-blow next ${expected}`
+        setLiveData((prev) =>
+          prev.detected === sample.swara && prev.msg === msg
+            ? prev
+            : {
+              detected: sample.swara,
+              pitch: sample.pitchLabel,
+              timing: `Try ${attemptsOnNoteRef.current + 1}/3`,
+              breath: sample.breath,
+              msg,
+              type: 'info',
+              confidence: sample.confidence,
+            },
+        )
+        return
+      }
+      // If held > 700ms continuously with no re-articulation, fall through so wrong/Try Again handles it
+    } else if (rearticulateRef.current && sample.swara !== expected) {
+      rearticulateRef.current = null
+    }
+
+    // Ignore brief release tail of previous sub-note while lifting fingers to next note in fast runs
+    if (
+      prevNoteGraceRef.current &&
+      sample.swara === prevNoteGraceRef.current.swara &&
+      sample.swara !== expected &&
+      now < prevNoteGraceRef.current.until
+    ) {
+      return
+    }
+    if (prevNoteGraceRef.current && (sample.swara === expected || now >= prevNoteGraceRef.current.until)) {
+      prevNoteGraceRef.current = null
+    }
+
+    const centsLimit = isGroup && group.length >= 3 ? 34 : isGroup ? 30 : 28
+    const isExpectedNote = sample.swara === expected
+    const isInTune = Math.abs(sample.cents) <= centsLimit
 
     if (isExpectedNote && isInTune) {
       wrongMsRef.current = 0
+      wrongFramesRef.current = 0
+      setActiveSubWrong(false)
       holdMsRef.current += dt
+      cleanFramesRef.current += 1
+
       if (isBreathMode) {
         breathStatsRef.current.inTuneMs += dt
         const nextSec = Number((holdMsRef.current / 1000).toFixed(1))
@@ -332,29 +572,32 @@ export default function PracticeSession() {
       const targetSec = (holdTargetMs / 1000).toFixed(0)
       const msg = isBreathMode
         ? `Holding ${expected}: ${heldSec}s / ${targetSec}s`
-        : heldMs >= holdTargetMs
+        : heldMs >= holdTargetMs && cleanFramesRef.current >= minCleanFrames
           ? `✅ Perfect ${expected}!`
           : `Hold ${expected} steady...`
 
       setLiveData((prev) =>
-        prev.detected === mic.swara && prev.pitch === mic.pitchLabel && prev.msg === msg && prev.confidence === mic.confidence
+        prev.detected === sample.swara && prev.pitch === sample.pitchLabel && prev.msg === msg && prev.confidence === sample.confidence
           ? prev
           : {
-            detected: mic.swara,
-            pitch: mic.pitchLabel,
+            detected: sample.swara,
+            pitch: sample.pitchLabel,
             timing: isBreathMode
               ? `${heldSec}s / ${targetSec}s`
               : `Try ${attemptsOnNoteRef.current + 1}/3`,
-            breath: mic.breath,
+            breath: sample.breath,
             msg,
             type: 'positive',
-            confidence: mic.confidence,
+            confidence: sample.confidence,
           },
       )
 
-      if (heldMs >= holdTargetMs) {
+      if (heldMs >= holdTargetMs && cleanFramesRef.current >= minCleanFrames) {
         holdMsRef.current = 0
+        cleanFramesRef.current = 0
         wrongMsRef.current = 0
+        wrongFramesRef.current = 0
+        setTryAgainAlert((prev) => (prev ? null : prev))
 
         if (isBreathMode) {
           breathStatsRef.current.attempts.push({
@@ -367,36 +610,44 @@ export default function PracticeSession() {
           setBreathUi({ heldSec: Number(targetSec), isHolding: false })
         }
 
-        if (subNoteIdx + 1 < group.length) {
-          // Instant transition for different notes (Sa->Re->Ga), tiny 110ms gap for repeated notes (Sa->Sa)
-          const nextSubNote = group[subNoteIdx + 1]
-          transitionUntilRef.current = nextSubNote === expected ? now + 110 : 0
-          setSubNoteIdx((s) => s + 1)
-        } else {
-          // Completed the full group (or single note)
-          attemptsOnNoteRef.current = 0
-          transitionUntilRef.current = now + (group.length > 1 ? 450 : 1100)
-          setSubNoteIdx(0)
-          recordNoteEvent(engine.currentNoteIndex, groupLabel, {
-            cents: mic.cents,
-            breath: mic.breath,
-            attempt: true,
-          })
-          setStats((prev) => {
-            const correct = prev.correct + 1
-            const total = correct + prev.incorrect
-            return {
-              ...prev,
-              correct,
-              accuracy: total === 0 ? 100 : Math.round((correct / total) * 100),
-              streak: prev.streak + 1,
+        const nextStatuses = [...subNoteStatusesRef.current]
+        nextStatuses[activeSubIdx] = 'correct'
+        subNoteStatusesRef.current = nextStatuses
+        setSubNoteStatuses(nextStatuses)
+
+        const nextDetails = [...subNoteDetailsRef.current]
+        nextDetails[activeSubIdx] = {
+          swara: expected,
+          status: 'correct',
+          reason: Math.abs(sample.cents) <= 12 ? 'In Tune' : `${sample.cents > 0 ? '+' : ''}${sample.cents}¢`,
+        }
+        subNoteDetailsRef.current = nextDetails
+        setSubNoteDetails(nextDetails)
+
+        if (activeSubIdx + 1 < group.length) {
+          const nextIdx = activeSubIdx + 1
+          const nextSubNote = group[nextIdx]
+          subNoteIdxRef.current = nextIdx
+          setSubNoteIdx(nextIdx)
+          if (nextSubNote === expected) {
+            rearticulateRef.current = {
+              swara: expected,
+              peakRms: sample.rms || 0.02,
+              sawDip: false,
+              startedAt: now,
             }
-          })
-          engine.nextNote()
+            prevNoteGraceRef.current = null
+          } else {
+            rearticulateRef.current = null
+            prevNoteGraceRef.current = { swara: expected, until: now + 150 }
+          }
+        } else {
+          finalizeGroupAttempt(nextStatuses, nextDetails)
         }
       }
     } else {
       wrongMsRef.current += dt
+      wrongFramesRef.current += 1
 
       if (isBreathMode) {
         if (!isExpectedNote) breathStatsRef.current.wrongNoteMs += dt
@@ -405,8 +656,8 @@ export default function PracticeSession() {
         if (holdMsRef.current >= 800 && wrongMsRef.current >= 350) {
           const stoppedAt = Number((holdMsRef.current / 1000).toFixed(1))
           const reason = !isExpectedNote
-            ? `Switched to ${mic.swara}`
-            : mic.cents > 0
+            ? `Switched to ${sample.swara}`
+            : sample.cents > 0
               ? 'Pitch went too high'
               : 'Pitch went too low'
           attemptsOnNoteRef.current += 1
@@ -417,10 +668,10 @@ export default function PracticeSession() {
             reason,
             completed: false,
           })
-          recordNoteEvent(engine.currentNoteIndex, groupLabel, {
+          recordNoteEvent(curEngine.currentNoteIndex, groupLabel, {
             issue: `${reason} at ${stoppedAt}s`,
-            cents: mic.cents,
-            breath: mic.breath,
+            cents: sample.cents,
+            breath: sample.breath,
             attempt: true,
           })
           setTryAgainAlert({
@@ -428,70 +679,131 @@ export default function PracticeSession() {
             message: `${reason} at ${stoppedAt}s — keep ${expected} steady!`,
           })
           holdMsRef.current = 0
+          cleanFramesRef.current = 0
           wrongMsRef.current = 0
+          wrongFramesRef.current = 0
           setBreathUi({ heldSec: 0, isHolding: false })
         } else if (holdMsRef.current < 800 && wrongMsRef.current >= 350) {
           holdMsRef.current = 0
+          cleanFramesRef.current = 0
           setBreathUi((prev) => (prev.heldSec === 0 && !prev.isHolding ? prev : { heldSec: 0, isHolding: false }))
         }
       } else {
-        holdMsRef.current = Math.max(0, holdMsRef.current - dt * 0.5)
+        // Wrong note resets accumulated hold immediately so passing tones don't falsely pass
+        holdMsRef.current = !isExpectedNote ? 0 : Math.max(0, holdMsRef.current - dt)
+        cleanFramesRef.current = 0
+        if (wrongFramesRef.current >= 2) {
+          setActiveSubWrong(true)
+        }
       }
 
       const currentTry = isBreathMode ? attemptsOnNoteRef.current + 1 : Math.min(3, attemptsOnNoteRef.current + 1)
-      let msg = `Hearing ${mic.swara} — play ${expected} (Try ${currentTry}${isBreathMode ? '' : '/3'})`
-      let issueLabel = `Wrong Note (${mic.swara})`
+      let msg = `Hearing ${sample.swara} — play ${expected} (Try ${currentTry}${isBreathMode ? '' : '/3'})`
+      let issueLabel = `Wrong Note (${sample.swara})`
       if (isExpectedNote) {
-        msg = mic.cents > 0
+        msg = sample.cents > 0
           ? `${expected} is slightly high — blow softer (Try ${currentTry}${isBreathMode ? '' : '/3'})`
           : `${expected} is slightly low — blow stronger (Try ${currentTry}${isBreathMode ? '' : '/3'})`
-        issueLabel = mic.pitchLabel === 'Perfect' ? (mic.cents > 0 ? 'Slightly Sharp' : 'Slightly Flat') : mic.pitchLabel
+        issueLabel = sample.pitchLabel === 'Perfect' ? (sample.cents > 0 ? 'Slightly Sharp' : 'Slightly Flat') : sample.pitchLabel
       }
 
       setLiveData((prev) =>
-        prev.detected === mic.swara && prev.pitch === mic.pitchLabel && prev.msg === msg
+        prev.detected === sample.swara && prev.pitch === sample.pitchLabel && prev.msg === msg
           ? prev
           : {
-            detected: mic.swara,
-            pitch: mic.pitchLabel,
+            detected: sample.swara,
+            pitch: sample.pitchLabel,
             timing: isBreathMode ? 'Off Pitch' : `Try ${currentTry}/3`,
-            breath: mic.breath,
+            breath: sample.breath,
             msg,
             type: 'warning',
-            confidence: mic.confidence,
+            confidence: sample.confidence,
           },
       )
 
-      // Count 1 trial only after sustained off-pitch (>= 350ms) and cooldown (>= 1500ms)
-      if (!isBreathMode && wrongMsRef.current >= 350 && now - lastFeedbackAtRef.current > 1500) {
+      const minWrongMs = isGroup ? 220 : 340
+      const minWrongFrames = isGroup ? 5 : 4
+      const feedbackCooldown = isGroup ? 280 : 1400
+
+      // Mark wrong sub-note red in multi-note groups, or count failed trial on single notes
+      if (!isBreathMode && wrongMsRef.current >= minWrongMs && wrongFramesRef.current >= minWrongFrames && now - lastFeedbackAtRef.current > feedbackCooldown) {
         lastFeedbackAtRef.current = now
         wrongMsRef.current = 0
-        attemptsOnNoteRef.current += 1
+        wrongFramesRef.current = 0
+        holdMsRef.current = 0
+        cleanFramesRef.current = 0
+        setActiveSubWrong(false)
 
-        recordNoteEvent(engine.currentNoteIndex, groupLabel, {
-          issue: issueLabel,
-          cents: mic.cents,
-          breath: mic.breath,
-          attempt: true,
-        })
-        setStats((prev) => {
-          const incorrect = prev.incorrect + 1
-          const total = prev.correct + incorrect
-          return {
-            ...prev,
-            incorrect,
-            accuracy: total === 0 ? 100 : Math.round((prev.correct / total) * 100),
-            streak: 0,
+        if (isGroup) {
+          const nextStatuses = [...subNoteStatusesRef.current]
+          nextStatuses[activeSubIdx] = 'wrong'
+          subNoteStatusesRef.current = nextStatuses
+          setSubNoteStatuses(nextStatuses)
+
+          const nextDetails = [...subNoteDetailsRef.current]
+          nextDetails[activeSubIdx] = {
+            swara: expected,
+            status: 'wrong',
+            reason: !isExpectedNote
+              ? `You played ${sample.swara}`
+              : sample.cents > 0
+                ? `Sharp (+${sample.cents}¢)`
+                : `Flat (${sample.cents}¢)`,
           }
-        })
+          subNoteDetailsRef.current = nextDetails
+          setSubNoteDetails(nextDetails)
 
-        // After 3 failed trials on this note/group, advance to the next one
-        if (attemptsOnNoteRef.current >= 3) {
-          attemptsOnNoteRef.current = 0
-          holdMsRef.current = 0
-          setSubNoteIdx(0)
-          transitionUntilRef.current = now + 1300
-          engine.nextNote()
+          rearticulateRef.current = null
+          prevNoteGraceRef.current = null
+
+          if (activeSubIdx + 1 < group.length) {
+            const nextIdx = activeSubIdx + 1
+            subNoteIdxRef.current = nextIdx
+            setSubNoteIdx(nextIdx)
+            setTryAgainAlert({
+              id: now,
+              message: `${expected} missed (heard ${sample.swara}) — keep playing ${group[nextIdx]}`,
+            })
+          } else {
+            finalizeGroupAttempt(nextStatuses, nextDetails)
+          }
+        } else {
+          attemptsOnNoteRef.current += 1
+
+          recordNoteEvent(curEngine.currentNoteIndex, groupLabel, {
+            issue: issueLabel,
+            cents: sample.cents,
+            breath: sample.breath,
+            attempt: true,
+          })
+          setStats((prev) => {
+            const incorrect = prev.incorrect + 1
+            const total = prev.correct + incorrect
+            return {
+              ...prev,
+              incorrect,
+              accuracy: total === 0 ? 100 : Math.round((prev.correct / total) * 100),
+              streak: 0,
+            }
+          })
+
+          if (attemptsOnNoteRef.current >= 3) {
+            attemptsOnNoteRef.current = 0
+            subNoteIdxRef.current = 0
+            setSubNoteIdx(0)
+            transitionUntilRef.current = now + 1200
+            setTryAgainAlert({
+              id: now,
+              message: `3/3 tries used on "${groupLabel}" — moving to next`,
+            })
+            curEngine.nextNote()
+          } else {
+            transitionUntilRef.current = now + 450
+            setTryAgainAlert({
+              id: now,
+              message: `Try Again on ${expected} — heard ${sample.swara} (Try ${attemptsOnNoteRef.current}/3)`,
+            })
+          }
         }
       } else if (isBreathMode && wrongMsRef.current >= 350 && now - lastFeedbackAtRef.current > 1500) {
         lastFeedbackAtRef.current = now
@@ -507,21 +819,7 @@ export default function PracticeSession() {
         })
       }
     }
-  }, [
-    mic.isListening,
-    mic.frequency,
-    mic.swara,
-    mic.cents,
-    mic.pitchLabel,
-    mic.confidence,
-    mic.breath,
-    engine.isPaused,
-    engine.isFinished,
-    engine.currentExercise,
-    engine.currentNote,
-    subNoteIdx,
-    engine,
-  ])
+  }
 
   // Idle prompt when Live Mic is off (no fake auto-play)
   useEffect(() => {
@@ -655,19 +953,54 @@ export default function PracticeSession() {
     noteLogsRef.current = {}
     breathStatsRef.current = { inTuneMs: 0, offPitchMs: 0, wrongNoteMs: 0, attempts: [] }
     holdMsRef.current = 0
+    cleanFramesRef.current = 0
     wrongMsRef.current = 0
+    wrongFramesRef.current = 0
     silenceMsRef.current = 0
     attemptsOnNoteRef.current = 0
     transitionUntilRef.current = 0
+    rearticulateRef.current = null
+    prevNoteGraceRef.current = null
+    subNoteIdxRef.current = 0
+    subNoteStatusesRef.current = []
+    subNoteDetailsRef.current = []
+    pendingGroupActionRef.current = null
     setBreathUi({ heldSec: 0, isHolding: false })
     setTryAgainAlert(null)
     setSubNoteIdx(0)
+    setSubNoteStatuses([])
+    setSubNoteDetails([])
+    setLastGroupFeedback(null)
+    setActiveSubWrong(false)
     engine.restart()
     setStats({ correct: 0, incorrect: 0, accuracy: 100, streak: 0, time: "0:00" })
     setLiveData({ detected: '...', pitch: '-', timing: '-', breath: '-', msg: mic.isListening ? 'Play to begin...' : 'Click "Use Mic" to begin...', type: 'info', confidence: 0 })
   }
 
   if (!engine.currentExercise) return null
+
+  const handleReturnToSource = () => {
+    const savedPath = sessionStorage.getItem('flutify_return_path')
+    if (savedPath && savedPath.startsWith('/practice/category/')) {
+      navigate(savedPath)
+      return
+    }
+    const savedSection = sessionStorage.getItem('flutify_return_section')
+    const cat = engine.currentExercise?.category
+    const fallbackSection =
+      cat === 'BASIC_NOTES'
+        ? 'section-basic-notes'
+        : cat === 'SARGAMS'
+          ? 'section-sargams'
+          : cat === 'ALANKARS'
+            ? 'section-alankars'
+            : cat === 'BREATH_CONTROL'
+              ? 'section-long-notes'
+              : cat === 'RAAG_PRACTICE' || cat === 'CUSTOM_RIYAZ'
+                ? 'section-raags'
+                : 'section-categories'
+    navigate('/practice', { state: { scrollTo: savedSection || fallbackSection } })
+  }
 
   return (
     <div className="h-screen overflow-hidden flex flex-col bg-ivory relative">
@@ -725,17 +1058,42 @@ export default function PracticeSession() {
                 tryAgainAlert={tryAgainAlert}
               />
             ) : (
-              <NotationEngine
-                notes={engine.notes}
-                currentNoteIdx={engine.currentNoteIndex}
-                subNoteIdx={subNoteIdx}
-              />
+              <>
+                {tryAgainAlert && (
+                  <div
+                    key={tryAgainAlert.id}
+                    className="absolute top-6 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-full bg-amber-50 border border-amber-200 text-amber-900 font-inter text-xs font-semibold shadow-sm whitespace-nowrap"
+                  >
+                    {tryAgainAlert.message}
+                  </div>
+                )}
+                <NotationEngine
+                  notes={engine.notes}
+                  currentNoteIdx={engine.currentNoteIndex}
+                  subNoteIdx={subNoteIdx}
+                  subNoteStatuses={subNoteStatuses}
+                  activeSubWrong={activeSubWrong}
+                />
+              </>
             )}
           </div>
           {/* Horizontal analysis widgets below notation */}
           <AnalysisStrip
             pitch={liveData.pitch}
             isPlaying={!engine.isPaused && !engine.isFinished}
+            isCombined={isCombinedExercise}
+            isBreathMode={Boolean(engine.currentExercise.holdTargetSeconds)}
+            currentGroup={
+              Array.isArray(engine.currentNote)
+                ? engine.currentNote
+                : engine.currentNote
+                  ? [engine.currentNote]
+                  : []
+            }
+            subNoteIdx={subNoteIdx}
+            subNoteDetails={subNoteDetails}
+            activeSubWrong={activeSubWrong}
+            lastGroupFeedback={lastGroupFeedback}
           />
         </div>
 
@@ -761,10 +1119,10 @@ export default function PracticeSession() {
 
       <CompletionModal
         open={engine.isFinished}
-        onClose={handlePracticeAgain}
+        onClose={handleReturnToSource}
         onPracticeAgain={handlePracticeAgain}
-        onNextSong={() => navigate('/practice')}
-        onViewReport={() => navigate('/practice')}
+        onNextSong={handleReturnToSource}
+        onViewReport={handleReturnToSource}
         title={`${engine.currentExercise.title} Completed!`}
         subtitle="AI Performance Report"
         category={engine.currentExercise.category}

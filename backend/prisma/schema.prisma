@@ -44,7 +44,9 @@ model User {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   // Relations
-  practiceSessions PracticeSession[]
+  practiceSessions     PracticeSession[]
+  customRiyazList      CustomRiyaz[]
+  dailyRoutineProgress DailyRoutineProgress[]
 
   @@map("users")
 }
@@ -105,4 +107,34 @@ model PracticeResult {
   session PracticeSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@map("practice_results")
+}
+
+/// User-saved custom swara sequences from Custom Riyaz Builder.
+model CustomRiyaz {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  title     String
+  notes     Json
+  groupSize Int      @default(1) @map("group_size")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("custom_riyaz")
+}
+
+/// Tracks completed Daily Routine items per user per calendar day (YYYY-MM-DD).
+model DailyRoutineProgress {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  dateKey      String   @map("date_key")
+  completedIds Json     @map("completed_ids")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dateKey])
+  @@index([userId])
+  @@map("daily_routine_progress")
 }

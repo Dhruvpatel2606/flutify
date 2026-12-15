@@ -1,10 +1,6 @@
 import { useRef, useEffect, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
-
-const STATS = [
-  { id: 'accuracy', end: 95,   suffix: '%', label: 'Accuracy Improvement',    sub: 'Avg. within 60 days' },
-  { id: 'students', end: 10,   suffix: 'K+',label: 'Active Students',          sub: 'Across 30+ countries' },
-]
+import { api } from '../../lib/api'
 
 function CountUp({ end, suffix, run }) {
   const [val, setVal] = useState(0)
@@ -28,14 +24,54 @@ function CountUp({ end, suffix, run }) {
 export default function Statistics() {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-100px' })
+  const [overview, setOverview] = useState({
+    averageAccuracy: 0,
+    completedSessions: 0,
+    totalUsers: 0,
+  })
+
+  useEffect(() => {
+    api.getOverview()
+      .then((res) => {
+        if (res?.data) {
+          setOverview({
+            averageAccuracy: Math.round(res.data.averageAccuracy ?? 0),
+            completedSessions: res.data.completedSessions ?? 0,
+            totalUsers: res.data.totalUsers ?? 0,
+          })
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  const stats = [
+    {
+      id: 'accuracy',
+      end: overview.averageAccuracy,
+      suffix: '%',
+      label: 'Average Pitch Accuracy',
+      sub: 'Live average across all completed sessions',
+    },
+    {
+      id: 'sessions',
+      end: overview.completedSessions,
+      suffix: '',
+      label: 'Completed Riyaz Sessions',
+      sub: `${overview.totalUsers} active flautists on Flutify`,
+    },
+  ]
 
   return (
-    <section id="stats" className="relative overflow-hidden bg-forest py-20 lg:py-28">
+    <section
+      id="stats"
+      className="relative overflow-hidden bg-forest py-20 lg:py-28"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 35% 0%, rgba(200,169,81,0.1) 0%, transparent 45%), radial-gradient(circle at 75% 100%, rgba(46,125,50,0.14) 0%, transparent 45%)',
+      }}
+    >
       {/* Dot grid overlay */}
       <div className="absolute inset-0 dot-grid opacity-15 pointer-events-none" />
-      {/* Glow accents */}
-      <div className="absolute top-0 left-1/3 w-[400px] h-[400px] rounded-full bg-gold/6 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-[320px] h-[320px] rounded-full bg-bamboo/10 blur-[100px] pointer-events-none" />
 
       <div className="max-w-[1280px] mx-auto px-6 lg:px-10 relative" ref={ref}>
 
@@ -68,15 +104,11 @@ export default function Statistics() {
 
         {/* Stats grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-white/6 rounded-3xl overflow-hidden max-w-3xl mx-auto">
-          {STATS.map((s, i) => (
-            <motion.div
+          {stats.map((s) => (
+            <div
               key={s.id}
               id={`stat-${s.id}`}
-              initial={{ opacity: 0 }}
-              animate={inView ? { opacity: 1 } : {}}
-              whileHover={{ scale: 1.05, zIndex: 10 }}
-              transition={{ opacity: { delay: 0.2 + i * 0.1, duration: 0.6 }, scale: { duration: 0.2 } }}
-              className="flex flex-col items-start text-left gap-2 bg-forest px-8 py-10 hover:bg-[#1A4334] transition-colors duration-300 relative"
+              className="flex flex-col items-start text-left gap-2 bg-forest px-8 py-10 hover:bg-[#1A4334] transition-[background-color,transform] duration-150 hover:scale-[1.01] relative"
             >
               <div className="flex items-center gap-3 mb-2">
                 <span className="font-inter font-bold text-4xl text-gold tracking-tight leading-none">
@@ -85,7 +117,7 @@ export default function Statistics() {
               </div>
               <p className="text-white font-inter text-[13px] font-semibold tracking-wide uppercase">{s.label}</p>
               <p className="text-white/40 font-inter text-xs mt-1 leading-relaxed max-w-[200px]">{s.sub}</p>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

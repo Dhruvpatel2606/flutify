@@ -101,10 +101,13 @@ export default function PracticePreview() {
   }, [playing])
 
   return (
-    <section className="section-pad bg-forest relative overflow-hidden" id="preview">
+    <section
+      className="section-pad bg-forest relative overflow-hidden"
+      id="preview"
+      style={{ backgroundImage: 'radial-gradient(circle at 90% 10%, rgba(200,169,81,0.12) 0%, transparent 45%)' }}
+    >
       {/* Background texture */}
       <div className="absolute inset-0 dot-grid opacity-20 pointer-events-none" />
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full bg-gold/6 blur-[120px] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 relative">
         <div className="grid lg:grid-cols-[1fr_1.2fr] gap-12 lg:gap-20 items-center">

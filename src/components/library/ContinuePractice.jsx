@@ -10,10 +10,6 @@ const DIFF_CONFIG = {
   Advanced:     { color: '#1E4D3D', bg: 'rgba(30,77,61,0.1)' },
 }
 
-const DEFAULT_ITEMS = [
-  { id: 'sa-re-ga-ma', img: alankar, title: 'Sa Re Ga Ma', sub: 'Alankar Exercise', diff: 'Beginner', progress: 35, time: 'Today', to: '/practice/session' },
-]
-
 function formatCategory(cat) {
   if (!cat) return 'Practice'
   return cat.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
@@ -25,45 +21,40 @@ function formatDifficulty(diff) {
   return d.charAt(0).toUpperCase() + d.slice(1)
 }
 
-function PracticeCard({ item, i }) {
-  const cfg = DIFF_CONFIG[item.diff]
+function PracticeCard({ item }) {
+  const cfg = DIFF_CONFIG[item.diff] || DIFF_CONFIG.Beginner
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      whileHover={{ scale: 1.02, y: -4 }}
-      viewport={{ once: true, margin: '-32px' }}
-      transition={{ delay: i * 0.08, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+    <div
       id={`practice-${item.id}`}
-      className="group flex-shrink-0 w-64 sm:w-72 rounded-[1.5rem] bg-ivory border border-forest/9 overflow-hidden card-lift"
+      className="group flex-shrink-0 w-64 sm:w-72 rounded-[1.5rem] bg-ivory border border-forest/9 overflow-hidden card-lift will-change-transform"
     >
       {/* Image */}
       <div className="relative overflow-hidden" style={{ aspectRatio: '4/3' }}>
         <img
           src={item.img}
           alt={item.title}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
+          className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.04]"
         />
         {/* Dark overlay on hover */}
-        <div className="absolute inset-0 bg-forest/0 group-hover:bg-forest/20 transition-all duration-300" />
+        <div className="absolute inset-0 bg-forest/0 group-hover:bg-forest/15 transition-colors duration-150" />
         {/* Play button */}
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="w-11 h-11 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-lg scale-75 opacity-0 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300">
+          <div className="w-11 h-11 rounded-full bg-white/95 flex items-center justify-center shadow-lg scale-90 opacity-0 group-hover:opacity-100 group-hover:scale-100 transition-[transform,opacity] duration-150">
             <Play className="w-4 h-4 text-forest ml-0.5" fill="currentColor" />
           </div>
         </div>
         {/* Diff pill */}
         <div className="absolute top-3 left-3">
           <span
-            className="px-3 py-1 rounded-full font-inter text-2xs font-semibold backdrop-blur-sm"
-            style={{ color: cfg.color, background: 'rgba(250,248,242,0.88)' }}
+            className="px-3 py-1 rounded-full font-inter text-2xs font-semibold"
+            style={{ color: cfg.color, background: 'rgba(250,248,242,0.92)' }}
           >
             {item.diff}
           </span>
         </div>
         {/* Last practiced */}
         <div className="absolute top-3 right-3">
-          <span className="px-2 py-1 rounded-full bg-black/30 text-white font-inter text-3xs backdrop-blur-sm">
+          <span className="px-2 py-1 rounded-full bg-black/40 text-white font-inter text-3xs">
             {item.time}
           </span>
         </div>
@@ -81,12 +72,9 @@ function PracticeCard({ item, i }) {
             <span className="font-inter text-2xs text-forest font-semibold">{item.progress}%</span>
           </div>
           <div className="progress-track">
-            <motion.div
+            <div
               className="progress-fill"
-              initial={{ width: 0 }}
-              whileInView={{ width: `${item.progress}%` }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.4 + i * 0.1, duration: 1.2, ease: [0.4, 0, 0.2, 1] }}
+              style={{ width: `${item.progress}%` }}
             />
           </div>
         </div>
@@ -95,13 +83,13 @@ function PracticeCard({ item, i }) {
         <Link
           to={item.to || '/practice/session'}
           id={`continue-${item.id}`}
-          className="w-full flex items-center justify-between px-4 py-2 rounded-xl bg-forest/5 hover:bg-forest/10 transition-colors duration-200 group/btn"
+          className="w-full flex items-center justify-between px-4 py-2 rounded-xl bg-forest/5 hover:bg-forest/10 transition-colors duration-150 group/btn"
         >
           <span className="font-inter text-xs font-medium text-forest">Continue practice</span>
-          <ChevronRight className="w-3.5 h-3.5 text-forest/50 group-hover/btn:translate-x-0.5 transition-transform duration-200" />
+          <ChevronRight className="w-3.5 h-3.5 text-forest/50 group-hover/btn:translate-x-0.5 transition-transform duration-150" />
         </Link>
       </div>
-    </motion.div>
+    </div>
   )
 }
 
@@ -109,18 +97,38 @@ export default function ContinuePractice({ history = [] }) {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-60px' })
 
-  const items = history.length > 0
-    ? history.map((session) => ({
+  const dedupedPendingItems = (() => {
+    if (history.length === 0) return []
+
+    const sorted = [...history].sort(
+      (a, b) => new Date(b.startedAt || 0).getTime() - new Date(a.startedAt || 0).getTime(),
+    )
+    const seen = new Set()
+    const result = []
+
+    for (const session of sorted) {
+      const key = session.exerciseId || session.exercise?.title || session.id
+      if (seen.has(key)) continue
+      seen.add(key)
+
+      const progress = Math.round(
+        session.result?.accuracy ?? (session.status === 'COMPLETED' ? 100 : 25),
+      )
+      if (progress >= 100) continue
+
+      result.push({
         id: session.id,
         img: alankar,
         title: session.exercise?.title || 'Practice Session',
         sub: formatCategory(session.exercise?.category),
         diff: formatDifficulty(session.exercise?.difficulty),
-        progress: Math.round(session.result?.accuracy ?? (session.status === 'COMPLETED' ? 100 : 25)),
+        progress,
         time: new Date(session.startedAt).toLocaleDateString(),
         to: session.exerciseId ? `/practice/session?exerciseId=${session.exerciseId}` : '/practice/session',
-      }))
-    : DEFAULT_ITEMS
+      })
+    }
+    return result
+  })()
 
   return (
     <section id="practice" className="section-pad bg-[#F5F2EA]/50">
@@ -166,12 +174,22 @@ export default function ContinuePractice({ history = [] }) {
         </div>
 
         {/* Scroll row */}
-        <div className="flex gap-4 overflow-x-auto pb-3 -mx-6 px-6 lg:-mx-10 lg:px-10"
-          style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(200,169,81,0.3) transparent' }}>
-          {items.map((item, i) => (
-            <PracticeCard key={item.id} item={item} i={i} />
-          ))}
-        </div>
+        {dedupedPendingItems.length > 0 ? (
+          <div className="flex gap-4 overflow-x-auto pb-3 -mx-6 px-6 lg:-mx-10 lg:px-10"
+            style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(200,169,81,0.3) transparent' }}>
+            {dedupedPendingItems.map((item, i) => (
+              <PracticeCard key={item.id} item={item} i={i} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-white/80 border border-forest/10 px-6 py-8 text-center">
+            <p className="font-inter text-sm font-medium text-forest/70">
+              {history.length === 0
+                ? 'Sign in and complete a practice session to track and resume your Riyaz here.'
+                : 'All recent exercises completed at 100%! Pick a new one from Practice Categories above.'}
+            </p>
+          </div>
+        )}
       </div>
     </section>
   )

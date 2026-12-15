@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { getPracticeSessionUrl } from '../../data'
 
@@ -17,20 +16,14 @@ const NOTES = {
   ]
 }
 
-function OctaveGroup({ title, notes, delay, sessionUrl }) {
+function OctaveGroup({ title, notes, sessionUrl }) {
   return (
-      <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: 0.5, delay }}
-      className="p-6 sm:p-8 rounded-[28px] bg-white border border-forest/5 shadow-[0_12px_40px_rgba(30,77,61,0.03)]"
-    >
+    <div className="p-6 sm:p-8 rounded-[28px] bg-white border border-forest/6 shadow-[0_8px_24px_rgba(30,77,61,0.03)]">
       <div className="flex items-center justify-between mb-8">
         <h3 className="font-inter text-sm font-semibold text-forest/60 uppercase tracking-[0.1em]">
           {title}
         </h3>
-        <Link to={sessionUrl} className="font-inter text-xs font-medium text-gold hover:text-bamboo transition-colors">
+        <Link to={sessionUrl} className="font-inter text-xs font-medium text-gold hover:text-bamboo transition-colors duration-150">
           Practice Octave &rarr;
         </Link>
       </div>
@@ -40,9 +33,9 @@ function OctaveGroup({ title, notes, delay, sessionUrl }) {
           <Link
             to={sessionUrl}
             key={i}
-            className="flex flex-col items-center justify-center w-20 h-24 rounded-[20px] bg-ivory border border-forest/8 hover:border-bamboo/30 hover:bg-bamboo/5 hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(46,125,50,0.12)] transition-all duration-300 group"
+            className="flex flex-col items-center justify-center w-20 h-24 rounded-[20px] bg-ivory border border-forest/8 hover:border-bamboo/40 hover:bg-bamboo/6 hover:-translate-y-1 hover:shadow-[0_10px_22px_rgba(46,125,50,0.12)] transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out group will-change-transform"
           >
-            <span className="font-display text-3xl font-semibold text-forest group-hover:text-bamboo transition-colors"
+            <span className="font-display text-3xl font-semibold text-forest group-hover:text-bamboo transition-colors duration-150"
                   style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}>
               {note.name}
             </span>
@@ -52,7 +45,7 @@ function OctaveGroup({ title, notes, delay, sessionUrl }) {
           </Link>
         ))}
       </div>
-    </motion.div>
+    </div>
   )
 }
 
@@ -72,19 +65,16 @@ export default function BasicNotes({ exercises = [] }) {
         <OctaveGroup
           title="Middle Octave (Madhya Saptak)"
           notes={NOTES.middle}
-          delay={0}
           sessionUrl={getPracticeSessionUrl(exercises, 'Middle Octave')}
         />
         <OctaveGroup
           title="Lower Octave (Mandra Saptak)"
           notes={NOTES.lower}
-          delay={0.1}
           sessionUrl={getPracticeSessionUrl(exercises, 'Lower Octave')}
         />
         <OctaveGroup
           title="Upper Octave (Taar Saptak)"
           notes={NOTES.upper}
-          delay={0.2}
           sessionUrl={getPracticeSessionUrl(exercises, 'Upper Octave')}
         />
       </div>

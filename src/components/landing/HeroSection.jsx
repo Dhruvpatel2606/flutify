@@ -1,6 +1,5 @@
-import { motion, useScroll, useTransform } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
-import { useRef } from 'react'
 import { Button } from '../ui/Button'
 import heroImage from '../../assets/hero-flute.png'
 
@@ -11,20 +10,18 @@ const words = [
 ]
 
 export default function HeroSection() {
-  const ref = useRef(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
-  const imageY = useTransform(scrollYProgress, [0, 1], ['0%', '4%'])
-  const imageScale = useTransform(scrollYProgress, [0, 1], [1, 1.01])
-
   return (
-    <section id="home" ref={ref} className="relative pt-[100px] pb-10 lg:pt-[120px] lg:pb-20 overflow-hidden bg-ivory">
+    <section
+      id="home"
+      className="relative pt-[100px] pb-10 lg:pt-[120px] lg:pb-20 overflow-hidden bg-ivory"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 85% 15%, rgba(200,169,81,0.09) 0%, transparent 45%), radial-gradient(circle at 12% 85%, rgba(46,125,50,0.06) 0%, transparent 42%)',
+      }}
+    >
 
       {/* Dot grid bg */}
       <div className="absolute inset-0 dot-grid opacity-100 pointer-events-none" />
-
-      {/* Ambient glows */}
-      <div className="absolute -top-32 -right-32 w-[640px] h-[640px] rounded-full bg-gold/6 blur-[120px] pointer-events-none animate-pulse-glow" />
-      <div className="absolute -bottom-32 -left-32 w-[480px] h-[480px] rounded-full bg-bamboo/5 blur-[100px] pointer-events-none animate-pulse-glow" style={{ animationDelay: '4s' }} />
 
       <div className="max-w-7xl mx-auto px-6 lg:px-10 w-full relative z-10">
         <div className="grid lg:grid-cols-[1fr_1.1fr] gap-10 lg:gap-16 items-center">
@@ -108,12 +105,12 @@ export default function HeroSection() {
                     <div key={i} className="w-[26px] h-[26px] rounded-full bg-[#F3F0E8] border-2 border-ivory flex items-center justify-center text-2xs">{e}</div>
                   ))}
                 </div>
-                <span className="text-xs-plus text-forest/45 font-inter whitespace-nowrap">10K+ students</span>
+                <span className="text-xs-plus text-forest/45 font-inter whitespace-nowrap">Real-time Pitch AI</span>
               </div>
               <div className="w-px h-4 bg-forest/12" />
-              <div className="flex items-center gap-1">
-                {[...Array(5)].map((_, i) => <span key={i} className="text-gold text-xs">★</span>)}
-                <span className="text-xs-plus text-forest/45 font-inter ml-1 whitespace-nowrap">4.9 rating</span>
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-bamboo" />
+                <span className="text-xs-plus text-forest/45 font-inter whitespace-nowrap">Tanpura &amp; Tabla Sync</span>
               </div>
               <div className="w-px h-4 bg-forest/12" />
               <span className="text-xs-plus text-forest/45 font-inter whitespace-nowrap">Free forever</span>
@@ -122,19 +119,12 @@ export default function HeroSection() {
 
           {/* ── RIGHT — Clean hero image ── */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: [0, -3, 0] }}
-            transition={{ 
-              opacity: { delay: 0.22, duration: 0.95, ease: [0.16, 1, 0.3, 1] },
-              scale: { delay: 0.22, duration: 0.95, ease: [0.16, 1, 0.3, 1] },
-              y: { duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1.2 }
-            }}
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.45, ease: [0.2, 0, 0, 1] }}
             className="relative"
           >
-            <motion.div
-              style={{ y: imageY, scale: imageScale }}
-              className="relative overflow-hidden rounded-[2.5rem] shadow-[0_40px_100px_rgba(30,77,61,0.20)]"
-            >
+            <div className="relative overflow-hidden rounded-[2.5rem] shadow-[0_32px_80px_rgba(30,77,61,0.18)]">
               <img
                 src={heroImage}
                 alt="Premium bamboo bansuri flute on ivory silk with peacock feather"
@@ -143,9 +133,7 @@ export default function HeroSection() {
               />
               {/* Subtle vignette */}
               <div className="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-forest/12 rounded-[2.5rem]" />
-              {/* Top gold glow on image */}
-              <div className="absolute top-0 right-0 w-48 h-48 bg-gold/10 blur-[60px] rounded-full pointer-events-none" />
-            </motion.div>
+            </div>
           </motion.div>
 
         </div>

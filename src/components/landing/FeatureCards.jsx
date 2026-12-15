@@ -3,8 +3,6 @@ import { motion, useInView } from 'framer-motion'
 import { Mic2, Zap, CalendarDays, BarChart3 } from 'lucide-react'
 import { Card } from '../ui/Card'
 
-const MotionCard = motion.create(Card)
-
 const features = [
   {
     icon: Mic2,
@@ -80,28 +78,24 @@ export default function FeatureCards() {
 
         {/* Grid */}
         <div className="grid sm:grid-cols-2 lg:grid-cols-2 gap-4">
-          {features.map((f, i) => {
+          {features.map((f) => {
             const Icon = f.icon
             return (
-              <MotionCard
+              <Card
                 key={f.label}
                 variant="ivory"
                 interactive
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-48px' }}
-                transition={{ delay: i * 0.07, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
                 className="group relative p-8 cursor-default"
               >
                 {/* Hover accent strip */}
                 <div
-                  className="absolute top-0 left-0 w-full h-[2px] scale-x-0 group-hover:scale-x-100 transition-transform duration-400 origin-left"
+                  className="absolute top-0 left-0 w-full h-[2px] scale-x-0 group-hover:scale-x-100 transition-transform duration-150 origin-left"
                   style={{ background: f.accent }}
                 />
 
                 {/* Icon */}
                 <div
-                  className="w-11 h-11 rounded-[14px] flex items-center justify-center mb-6 transition-all duration-300 group-hover:scale-110"
+                  className="w-11 h-11 rounded-[14px] flex items-center justify-center mb-6 transition-transform duration-150 group-hover:scale-105"
                   style={{ background: f.bg }}
                 >
                   <Icon className="w-5 h-5" style={{ color: f.accent }} strokeWidth={1.75} />
@@ -122,10 +116,10 @@ export default function FeatureCards() {
 
                 {/* Bottom gold rule — animates on hover */}
                 <div
-                  className="mt-6 h-[1.5px] w-8 rounded-full opacity-25 group-hover:opacity-100 group-hover:w-12 transition-all duration-400"
+                  className="mt-6 h-[1.5px] w-8 rounded-full opacity-30 group-hover:opacity-100 group-hover:w-14 transition-[width,opacity] duration-150"
                   style={{ background: f.accent }}
                 />
-              </MotionCard>
+              </Card>
             )
           })}
         </div>

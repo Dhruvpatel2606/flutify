@@ -89,8 +89,8 @@ export function detectPitch(buffer, sampleRate) {
     yinBuffer[tau] = runningSum > 0 ? (yinBuffer[tau] * tau) / runningSum : 1
   }
 
-  // Step 3: Absolute threshold — pick first dip below 0.16 (or fallback 0.28)
-  const primaryThreshold = 0.16
+  // Step 3: Absolute threshold — pick first dip below 0.14 (or fallback 0.21)
+  const primaryThreshold = 0.14
   let tauEstimate = -1
 
   for (let tau = minTau; tau < maxTau; tau += 1) {
@@ -103,9 +103,9 @@ export function detectPitch(buffer, sampleRate) {
     }
   }
 
-  // Fallback to global minimum in range if breathy note didn't cross 0.16
+  // Fallback to global minimum in range if breathy note didn't cross 0.14
   if (tauEstimate === -1) {
-    let minVal = 0.28
+    let minVal = 0.21
     for (let tau = minTau; tau < maxTau; tau += 1) {
       if (yinBuffer[tau] < minVal) {
         minVal = yinBuffer[tau]
@@ -139,16 +139,21 @@ export function detectPitch(buffer, sampleRate) {
  * Map a detected frequency (Hz) to the closest Indian classical Swara
  * relative to the chosen tonic (saHz).
  */
-export function mapFrequencyToSwara(frequency, saHz = 523.25, allowedSwaras = null) {
+export function mapFrequencyToSwara(frequency, saHz = 523.25) {
   if (!frequency || !saHz) return null
 
-  let semitonesFromSa = 12 * Math.log2(frequency / saHz)
-  while (semitonesFromSa < -7) semitonesFromSa += 12
-  while (semitonesFromSa > 26) semitonesFromSa -= 12
+  const semitonesFromSa = 12 * Math.log2(frequency / saHz)
+  if (semitonesFromSa < -6.5 || semitonesFromSa > 25.5) {
+    return {
+      swara: semitonesFromSa < -6.5 ? 'Too Low' : 'Too High',
+      cents: 0,
+      pitchLabel: semitonesFromSa < -6.5 ? 'Too Flat' : 'Too Sharp',
+    }
+  }
 
-  const candidates = Array.isArray(allowedSwaras) && allowedSwaras.length > 0
-    ? SWARA_TABLE.filter((s) => s.shuddha || allowedSwaras.includes(s.name))
-    : SWARA_TABLE.filter((s) => s.shuddha)
+  // Always match against ALL 12 chromatic swaras so playing komal/tivra instead of shuddha
+  // is accurately flagged as a wrong note rather than snapping to the nearest shuddha swara.
+  const candidates = SWARA_TABLE
 
   let closest = candidates[0] || SWARA_TABLE[0]
   let minDiff = Infinity

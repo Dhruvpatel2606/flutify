@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getStats, getHistory } from '../../controllers/progress.controller';
+import { getStats, getHistory, getDailyRoutine, markDailyRoutine } from '../../controllers/progress.controller';
 import { authMiddleware } from '../../middleware/auth.middleware';
 
 const router = Router();
@@ -20,5 +20,7 @@ router.get('/stats', getStats);
  * Get paginated practice history.
  */
 router.get('/history', getHistory);
+router.get('/daily-routine', getDailyRoutine);
+router.post('/daily-routine', markDailyRoutine);
 
 export default router;

@@ -4,9 +4,7 @@ import MetricsBar         from '../components/landing/MetricsBar'
 import FeatureStrip       from '../components/landing/FeatureStrip'
 import FeatureCards       from '../components/landing/FeatureCards'
 import PracticePreview    from '../components/landing/PracticePreview'
-import ContinuePractice   from '../components/library/ContinuePractice'
 import PopularCategories  from '../components/landing/PopularCategories'
-import Testimonials       from '../components/landing/Testimonials'
 import Statistics         from '../components/landing/Statistics'
 import CTASection         from '../components/landing/CTASection'
 import Footer             from '../components/layout/Footer'
@@ -19,11 +17,9 @@ export default function LandingPage() {
         <HeroSection />
         <MetricsBar />
         <FeatureStrip />
-        <FeatureCards />
-        <PracticePreview />
-        <ContinuePractice />
         <PopularCategories />
-        <Testimonials />
+        <PracticePreview />
+        <FeatureCards />
         <Statistics />
         <CTASection />
       </main>

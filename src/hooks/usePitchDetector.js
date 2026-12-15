@@ -7,7 +7,7 @@ function median3(a, b, c) {
   return c
 }
 
-export function usePitchDetector({ saHz = 523.25, fastMode = false, allowedSwaras = null } = {}) {
+export function usePitchDetector({ saHz = 523.25, fastMode = false, allowedSwaras = null, onSample = null } = {}) {
   const [isListening, setIsListening] = useState(false)
   const [micError, setMicError] = useState('')
   const [reading, setReading] = useState({
@@ -17,11 +17,13 @@ export function usePitchDetector({ saHz = 523.25, fastMode = false, allowedSwara
     pitchLabel: '-',
     confidence: 0,
     breath: '-',
+    rms: 0,
   })
 
   const audioCtxRef = useRef(null)
   const streamRef = useRef(null)
   const analyserRef = useRef(null)
+  const bufferRef = useRef(null)
   const rafRef = useRef(null)
   const lastUpdateRef = useRef(0)
   const freqHistoryRef = useRef([])
@@ -29,6 +31,7 @@ export function usePitchDetector({ saHz = 523.25, fastMode = false, allowedSwara
   const saHzRef = useRef(saHz)
   const fastModeRef = useRef(fastMode)
   const allowedSwarasRef = useRef(allowedSwaras)
+  const onSampleRef = useRef(onSample)
 
   useEffect(() => {
     saHzRef.current = saHz
@@ -36,11 +39,22 @@ export function usePitchDetector({ saHz = 523.25, fastMode = false, allowedSwara
 
   useEffect(() => {
     fastModeRef.current = fastMode
+    if (analyserRef.current) {
+      const nextSize = fastMode ? 2048 : 4096
+      if (analyserRef.current.fftSize !== nextSize) {
+        analyserRef.current.fftSize = nextSize
+        bufferRef.current = new Float32Array(nextSize)
+      }
+    }
   }, [fastMode])
 
   useEffect(() => {
     allowedSwarasRef.current = allowedSwaras
   }, [allowedSwaras])
+
+  useEffect(() => {
+    onSampleRef.current = onSample
+  }, [onSample])
 
   const stopMic = useCallback(() => {
     if (rafRef.current) {
@@ -56,6 +70,7 @@ export function usePitchDetector({ saHz = 523.25, fastMode = false, allowedSwara
       audioCtxRef.current = null
     }
     analyserRef.current = null
+    bufferRef.current = null
     freqHistoryRef.current = []
     smoothFreqRef.current = null
     setIsListening(false)
@@ -84,26 +99,32 @@ export function usePitchDetector({ saHz = 523.25, fastMode = false, allowedSwara
 
       const source = audioCtx.createMediaStreamSource(stream)
       const analyser = audioCtx.createAnalyser()
-      analyser.fftSize = 4096
+      analyser.fftSize = fastModeRef.current ? 2048 : 4096
       source.connect(analyser)
 
       streamRef.current = stream
       audioCtxRef.current = audioCtx
       analyserRef.current = analyser
+      bufferRef.current = new Float32Array(analyser.fftSize)
+      lastUpdateRef.current = 0
       setIsListening(true)
 
-      const buffer = new Float32Array(analyser.fftSize)
-
       const loop = (now) => {
-        if (!analyserRef.current || !audioCtxRef.current) return
+        if (!analyserRef.current || !audioCtxRef.current || !bufferRef.current) return
 
-        const intervalMs = fastModeRef.current ? 25 : 55
+        const intervalMs = fastModeRef.current ? 20 : 50
         if (now - lastUpdateRef.current >= intervalMs) {
+          const dt = lastUpdateRef.current ? Math.min(100, now - lastUpdateRef.current) : intervalMs
           lastUpdateRef.current = now
+
+          const buffer = bufferRef.current
           analyserRef.current.getFloatTimeDomainData(buffer)
           const { frequency, clarity, rms } = detectPitch(buffer, audioCtxRef.current.sampleRate)
 
-          if (frequency) {
+          const minClarity = fastModeRef.current ? 0.77 : 0.8
+          let samplePayload
+
+          if (frequency && clarity >= minClarity) {
             let finalFreq = frequency
             if (!fastModeRef.current) {
               // 3-sample median filter rejects single-frame octave jumps in normal mode
@@ -128,29 +149,40 @@ export function usePitchDetector({ saHz = 523.25, fastMode = false, allowedSwara
                   ? 'Stable'
                   : 'Unstable'
 
-            setReading({
+            samplePayload = {
               frequency: Math.round(finalFreq),
               swara: mapped?.swara ?? '...',
               cents: mapped?.cents ?? 0,
               pitchLabel: mapped?.pitchLabel ?? '-',
               confidence: Math.round(clarity * 100),
               breath,
-            })
+              rms,
+              dt,
+            }
+
+            setReading(samplePayload)
           } else {
             freqHistoryRef.current = []
             smoothFreqRef.current = null
+            samplePayload = {
+              frequency: null,
+              swara: '...',
+              cents: 0,
+              pitchLabel: '-',
+              confidence: 0,
+              breath: rms > 0.007 ? 'Soft' : '-',
+              rms,
+              dt,
+            }
+
             setReading((prev) =>
-              prev.frequency === null && prev.pitchLabel === '-'
+              prev.frequency === null && prev.pitchLabel === '-' && prev.breath === samplePayload.breath
                 ? prev
-                : {
-                    ...prev,
-                    frequency: null,
-                    pitchLabel: '-',
-                    confidence: 0,
-                    breath: rms > 0.007 ? 'Soft' : '-',
-                  },
+                : samplePayload,
             )
           }
+
+          onSampleRef.current?.(samplePayload)
         }
 
         rafRef.current = requestAnimationFrame(loop)
